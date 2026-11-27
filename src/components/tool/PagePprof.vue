@@ -548,7 +548,10 @@ const saveDiskAlert = async () => {
     diskAlertDialogVisible.value = false;
     ElMessage.success('磁盘空间告警设置已保存');
   } catch (e: unknown) {
-    ElMessage.error(`保存失败：${e instanceof Error ? e.message : String(e)}`);
+    const responseData = (e as { response?: { data?: { err?: string } } }).response?.data;
+    ElMessage.error(
+      `保存失败：${responseData?.err || (e instanceof Error ? e.message : String(e))}`,
+    );
   } finally {
     diskAlertSaving.value = false;
   }

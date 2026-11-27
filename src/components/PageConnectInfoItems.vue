@@ -1388,7 +1388,7 @@
           required>
           <el-input
             v-model="form.reverseAddr"
-            placeholder="反向WS服务地址，如 0.0.0.0:4001 (允许全部IP连入，4001端口)"
+            placeholder="反向WS服务地址，如 127.0.0.1:4001 (仅本机可连；局域网访问请改成 0.0.0.0:4001)"
             type="text"
             autocomplete="off"></el-input>
         </el-form-item>
@@ -2954,7 +2954,7 @@ const form = reactive({
   imageAssetBaseUrlAuto: '',
   imageAssetBaseUrlCandidates: [] as string[],
 
-  reverseAddr: ':4001',
+  reverseAddr: '127.0.0.1:4001',
   platform: 'QQ',
   // milky
   wsGateway: '',
