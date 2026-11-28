@@ -79,7 +79,8 @@
           <div class="seal-background-image"></div>
           <div class="seal-background-mask"></div>
         </div>
-        <el-main ref="rightbox" v-loading="loading" class="main-container w-full">
+        <RouteLoadingOverlay :active="routeLoading" />
+        <el-main ref="rightbox" class="main-container w-full">
           <router-view v-slot="{ Component, route }">
             <transition name="route-fade" mode="out-in" appear>
               <div :key="route.fullPath" class="route-page">
@@ -186,12 +187,13 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { passwordHash } from './utils';
 import { getNewUtils, postUtilsCheckNews } from './api/utils';
 import { checkSecurity } from './api/others';
+import RouteLoadingOverlay from '~/components/utils/RouteLoadingOverlay.vue';
 import { applyUiBeautifyConfig, useUiBeautifyConfig } from '~/utils/ui-beautify';
+import { routeLoading } from '~/utils/route-loading';
 
 dayjs.locale('zh-cn');
 dayjs.extend(relativeTime);
 
-const loading = useStorage('router-view-loading', true);
 const uiBeautifyConfig = useUiBeautifyConfig();
 const imgNews = computed(() =>
   (uiBeautifyConfig.value?.themeId || 'classic') === 'transBluePink'

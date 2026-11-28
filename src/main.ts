@@ -18,8 +18,8 @@ import '~/styles/index.css';
 // import 'element-plus/theme-chalk/display.css'
 
 import { useStore } from '~/store';
-const loading = useStorage('router-view-loading', true);
 import router from '~/router';
+import { routeLoading } from '~/utils/route-loading';
 
 let routeLoadingTimer: number | undefined;
 const clearRouteLoadingTimer = () => {
@@ -32,7 +32,7 @@ const clearRouteLoadingTimer = () => {
 router.beforeEach((to, from, next) => {
   clearRouteLoadingTimer();
   routeLoadingTimer = window.setTimeout(() => {
-    loading.value = true;
+    routeLoading.value = true;
   }, 120);
   next();
 });
@@ -40,13 +40,13 @@ router.beforeEach((to, from, next) => {
 router.afterEach(() => {
   clearRouteLoadingTimer();
   window.setTimeout(() => {
-    loading.value = false;
+    routeLoading.value = false;
   }, 80);
 });
 
 router.onError(() => {
   clearRouteLoadingTimer();
-  loading.value = false;
+  routeLoading.value = false;
 });
 
 import VueDiff from 'vue-diff';

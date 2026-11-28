@@ -125,6 +125,7 @@ declare module 'vue' {
     PageTest: typeof import('./src/components/tool/PageTest.vue')['default']
     PageUiBeautify: typeof import('./src/components/tool/PageUiBeautify.vue')['default']
     ResourceRender: typeof import('./src/components/utils/resource-render.vue')['default']
+    RouteLoadingOverlay: typeof import('./src/components/utils/RouteLoadingOverlay.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SealHelpCard: typeof import('./src/components/utils/SealHelpCard.vue')['default']
