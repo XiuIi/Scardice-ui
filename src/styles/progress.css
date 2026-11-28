@@ -1,0 +1,102 @@
+/*
+ * 主题进度条色板：路由遮罩与表格/面板 loading 共用。
+ * 颜色与 400 × 10 路由进度条一致，改这里两边一起变。
+ */
+:root {
+  --seal-progress-from: var(--el-color-primary);
+  --seal-progress-mid: color-mix(in srgb, var(--el-color-primary) 65%, #ffffff);
+  --seal-progress-to: var(--el-color-info);
+  --seal-progress-glow: color-mix(in srgb, var(--seal-progress-from) 55%, transparent);
+  --seal-progress-sheen: rgba(255, 255, 255, 0.35);
+  --seal-progress-size: 160px;
+  --seal-progress-height: 4px;
+}
+
+html[data-seal-theme='transBluePink'] {
+  --seal-progress-from: #f5a9b8;
+  --seal-progress-mid: #8ec5ff;
+  --seal-progress-to: #5bcefa;
+}
+
+html[data-seal-theme='pink'] {
+  --seal-progress-mid: #ff9dbb;
+}
+
+html[data-seal-theme='sandGold'],
+html[data-seal-theme='rose'],
+html[data-seal-theme='amberBrown'],
+html[data-seal-theme='khaki'] {
+  --seal-progress-to: var(--seal-nav-active);
+}
+
+html[data-seal-theme='dark'],
+html[data-seal-theme='starry'],
+html[data-seal-theme='deepSea'] {
+  --seal-progress-glow: color-mix(in srgb, var(--seal-progress-from) 75%, transparent);
+  --seal-progress-sheen: rgba(255, 255, 255, 0.18);
+}
+
+/* 表格、面板里的 v-loading：隐藏圆圈，换成主题渐变条 */
+.el-loading-mask .el-loading-spinner {
+  margin-top: -2px;
+}
+
+.el-loading-mask .el-loading-spinner .circular {
+  display: none;
+}
+
+.el-loading-mask .el-loading-spinner::after {
+  content: '';
+  display: block;
+  width: var(--seal-progress-size);
+  height: var(--seal-progress-height);
+  margin: 0 auto;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--seal-border-color-light);
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--seal-progress-from) 28%,
+        var(--seal-progress-to) 72%,
+        transparent 100%
+      )
+      calc(0px - var(--seal-progress-size)) 0 / var(--seal-progress-size) 100% no-repeat,
+    var(--seal-surface-muted);
+  animation: seal-table-loading 1.2s linear infinite;
+}
+
+@supports (color: color-mix(in srgb, red 50%, white)) {
+  .el-loading-mask .el-loading-spinner::after {
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--seal-progress-from) 25%,
+          var(--seal-progress-mid) 50%,
+          var(--seal-progress-to) 75%,
+          transparent 100%
+        )
+        calc(0px - var(--seal-progress-size)) 0 / var(--seal-progress-size) 100% no-repeat,
+      var(--seal-surface-muted);
+  }
+}
+
+@keyframes seal-table-loading {
+  from {
+    background-position: calc(0px - var(--seal-progress-size)) 0, 0 0;
+  }
+  to {
+    background-position: var(--seal-progress-size) 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-loading-mask .el-loading-spinner::after {
+    animation: none;
+    background:
+      linear-gradient(90deg, var(--seal-progress-from), var(--seal-progress-to)) 0 0 / 100% 100%
+        no-repeat,
+      var(--seal-surface-muted);
+  }
+}

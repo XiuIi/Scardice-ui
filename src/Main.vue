@@ -281,7 +281,7 @@ const checkPassword = async () => {
 
 onBeforeMount(async () => {
   store.getBaseInfo();
-  store.getCustomText();
+  store.getCustomText().catch(() => {});
 
   if (store.canAccess) {
     checkPassword();

@@ -1,14 +1,22 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <template>
+  <div
+    v-if="!menuReady"
+    class="menu-initializing"
+    :style="{
+      color: props.type === 'dark' ? 'rgba(255, 255, 255, 0.55)' : 'var(--seal-text-secondary)',
+    }">
+    初始化中…
+  </div>
   <el-menu
     :unique-opened="true"
     style="border-right: 0"
     :active-text-color="'var(--seal-nav-active)'"
     :background-color="props.type === 'dark' ? 'var(--seal-nav-bg)' : undefined"
     :text-color="props.type === 'dark' ? '#FFFFFF' : undefined"
-    router
     :default-active="route.path"
-    @select="index => emit('select', index)">
+    @open="onMenuOpen"
+    @select="onSelect">
     <el-menu-item index="/home">
       <el-icon><home-filled /></el-icon>
       <span>主页</span>
@@ -29,10 +37,10 @@
         <span>自定义文案</span>
       </template>
 
-      <el-menu-item
-        v-for="(_, k) in store.curDice.customTexts"
-        :key="k"
-        :index="`/custom-text/${k}`">
+      <el-menu-item v-if="customTextKeys.length === 0" index="/custom-text/__loading" disabled>
+        <span>加载中…</span>
+      </el-menu-item>
+      <el-menu-item v-for="k in customTextKeys" :key="k" :index="`/custom-text/${k}`">
         <span>{{ k }}</span>
       </el-menu-item>
     </el-sub-menu>
@@ -177,6 +185,68 @@ const advancedConfigCounter: ModelRef<number> = defineModel('advancedConfigCount
 const store = useStore();
 
 const route = useRoute();
+const router = useRouter();
+
+const menuReady = ref(false);
+const customTextLoading = ref(false);
+let pendingNavigation = 0;
+
+const customTextKeys = computed(() => Object.keys(store.curDice.customTexts || {}));
+
+router
+  .isReady()
+  .catch(() => {})
+  .finally(() => {
+    menuReady.value = true;
+  });
+
+const ensureCustomTexts = async () => {
+  if (customTextKeys.value.length > 0 || customTextLoading.value) {
+    return;
+  }
+  customTextLoading.value = true;
+  try {
+    await store.getCustomText();
+  } catch {
+    // 保留“加载中…”占位，下次展开子菜单再试
+  } finally {
+    customTextLoading.value = false;
+  }
+};
+
+const onMenuOpen = (index: string) => {
+  if (index === '/custom-text') {
+    void ensureCustomTexts();
+  }
+};
+
+const onSelect = async (index: string) => {
+  emit('select', index);
+  if (!index || index === route.path) {
+    return;
+  }
+  const seq = ++pendingNavigation;
+  await router.isReady().catch(() => {});
+  if (seq !== pendingNavigation || index === route.path) {
+    return;
+  }
+  try {
+    await router.push(index);
+  } catch {
+    // 忽略重复/取消类导航
+  }
+};
 </script>
+
+<style scoped>
+.menu-initializing {
+  padding: 6px 20px 2px;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  user-select: none;
+}
+</style>
 
 <style scoped lang="css"></style>

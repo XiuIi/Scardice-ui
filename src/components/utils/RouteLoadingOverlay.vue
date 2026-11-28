@@ -86,18 +86,12 @@ onBeforeUnmount(clearTimers);
 }
 
 .route-loading-bar__fill {
-  --route-from: var(--el-color-primary);
-  --route-to: var(--el-color-info);
-  --route-mid: color-mix(in srgb, var(--route-from) 65%, #ffffff);
-  --route-glow: color-mix(in srgb, var(--route-from) 55%, transparent);
-  --route-sheen: rgba(255, 255, 255, 0.35);
-
   position: relative;
   height: 100%;
   border-radius: 999px;
   overflow: hidden;
-  background: linear-gradient(90deg, var(--route-from) 0%, var(--route-to) 100%);
-  box-shadow: 0 0 16px var(--route-glow);
+  background: linear-gradient(90deg, var(--seal-progress-from) 0%, var(--seal-progress-to) 100%);
+  box-shadow: 0 0 16px var(--seal-progress-glow);
   transition: width 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
@@ -105,9 +99,9 @@ onBeforeUnmount(clearTimers);
   .route-loading-bar__fill {
     background: linear-gradient(
       90deg,
-      var(--route-from) 0%,
-      var(--route-mid) 45%,
-      var(--route-to) 100%
+      var(--seal-progress-from) 0%,
+      var(--seal-progress-mid) 45%,
+      var(--seal-progress-to) 100%
     );
   }
 }
@@ -116,37 +110,14 @@ onBeforeUnmount(clearTimers);
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, var(--route-sheen) 45%, transparent 70%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--seal-progress-sheen) 45%,
+    transparent 70%
+  );
   transform: translateX(-100%);
   animation: route-loading-sheen 1.2s ease-in-out infinite;
-}
-
-/* 蓝粉白：粉 → 浅蓝 → 蓝，保持主题的粉蓝主色 */
-html[data-seal-theme='transBluePink'] .route-loading-bar__fill {
-  --route-from: #f5a9b8;
-  --route-mid: #8ec5ff;
-  --route-to: #5bcefa;
-}
-
-/* 樱粉：中段用浅粉，避免粉直接跳蓝 */
-html[data-seal-theme='pink'] .route-loading-bar__fill {
-  --route-mid: #ff9dbb;
-}
-
-/* 暖色主题：终点用各自的强调色，保持暖色过渡 */
-html[data-seal-theme='sandGold'] .route-loading-bar__fill,
-html[data-seal-theme='rose'] .route-loading-bar__fill,
-html[data-seal-theme='amberBrown'] .route-loading-bar__fill,
-html[data-seal-theme='khaki'] .route-loading-bar__fill {
-  --route-to: var(--seal-nav-active);
-}
-
-/* 深色主题：遮罩更暗，发光和流光加强一点 */
-html[data-seal-theme='dark'] .route-loading-bar__fill,
-html[data-seal-theme='starry'] .route-loading-bar__fill,
-html[data-seal-theme='deepSea'] .route-loading-bar__fill {
-  --route-glow: color-mix(in srgb, var(--route-from) 75%, transparent);
-  --route-sheen: rgba(255, 255, 255, 0.18);
 }
 
 .route-loading-fade-enter-active,
