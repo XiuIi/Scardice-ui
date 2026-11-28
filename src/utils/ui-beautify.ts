@@ -580,6 +580,11 @@ export const uiFontOptions: UiFontOption[] = [
   },
 ];
 
+// Firefox 在仅含 sans-serif 的字体栈下不会为白旗字符回退到 emoji 字体，
+// 跨性别旗等 ZWJ 序列会被拆成两个符号；末尾显式补 emoji 字体兜底。
+const emojiFontFallback =
+  "'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Twemoji Mozilla'";
+
 export const uiBackgroundFitOptions: Array<{ label: string; value: UiBackgroundFit }> = [
   { label: '填充', value: 'cover' },
   { label: '适应', value: 'contain' },
@@ -939,7 +944,7 @@ export const applyUiBeautifyConfig = (config: Partial<UiBeautifyConfig>) => {
   setRootVar(root, '--seal-scrollbar-track', colors.surfaceSoft);
   setRootVar(root, '--seal-scrollbar-thumb', colors.border);
   setRootVar(root, '--seal-scrollbar-thumb-hover', colors.textMuted);
-  setRootVar(root, '--seal-font-family', font.family);
+  setRootVar(root, '--seal-font-family', `${font.family}, ${emojiFontFallback}`);
 
   setRootVar(root, '--el-bg-color', colors.panel);
   setRootVar(root, '--el-bg-color-page', colors.page);
