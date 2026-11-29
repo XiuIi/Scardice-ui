@@ -98,6 +98,10 @@
         <span>基本设置</span>
       </el-menu-item>
 
+      <el-menu-item index="/misc/output-style">
+        <span>发言风格</span>
+      </el-menu-item>
+
       <el-menu-item index="/misc/group">
         <span>群组管理</span>
       </el-menu-item>

@@ -117,6 +117,7 @@ declare module 'vue' {
     PageMiscDeck: typeof import('./src/components/mod/PageMiscDeck.vue')['default']
     PageMiscDicePublic: typeof import('./src/components/misc/PageMiscDicePublic.vue')['default']
     PageMiscGroup: typeof import('./src/components/misc/PageMiscGroup.vue')['default']
+    PageMiscOutputStyle: typeof import('./src/components/misc/PageMiscOutputStyle.vue')['default']
     PageMiscSettings: typeof import('./src/components/misc/PageMiscSettings.vue')['default']
     PagePackage: typeof import('./src/components/mod/PagePackage.vue')['default']
     PagePprof: typeof import('./src/components/tool/PagePprof.vue')['default']

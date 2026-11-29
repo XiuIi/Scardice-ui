@@ -98,6 +98,11 @@ const router = createRouter({
           component: () => import('~/components/misc/PageMiscSettings.vue'),
         },
         {
+          path: 'output-style',
+          name: 'misc-output-style',
+          component: () => import('~/components/misc/PageMiscOutputStyle.vue'),
+        },
+        {
           path: 'backup',
           name: 'misc-backup',
           component: () => import('~/components/misc/PageMiscBackup.vue'),
