@@ -1,9 +1,9 @@
 <template>
-  <div>
+  <div class="about-head">
     <div class="img-box">
       <img :src="imgHaibaoNew" />
     </div>
-    <div style="text-align: left; line-height: 2rem; font-size: 0.8rem">
+    <div class="intro-box">
       <div class="top-item">
         <span style="font-weight: 600">当前版本: {{ store.curDice.baseInfo.version }}</span>
       </div>
@@ -27,8 +27,8 @@
       </div>
       <div class="top-item" style="font-family: sans-serif">
         投喂余烬:
-        <el-link type="primary" target="_blank" href="https://dice.weizaima.com/feed/"
-          >https://dice.weizaima.com/feed/</el-link
+        <el-link type="primary" target="_blank" href="https://github.com/Scardice/Scardice-core"
+          >https://github.com/Scardice/Scardice-core</el-link
         >
       </div>
       <div class="top-item" style="font-family: sans-serif">
@@ -56,7 +56,7 @@
   <div class="about">
     <div></div>
 
-    <div class="subtitle">Scardice 1.6.1-dev / Scardice-ui 1.4.0</div>
+    <div class="subtitle">Scardice 1.6.1-dev</div>
     <div class="developers">
       <el-link
         :underline="false"
@@ -82,17 +82,9 @@
         <el-avatar shape="circle" :size="50" :src="xiuliAvatar" />
         袖里</el-link
       >
-      <el-link
-        :underline="false"
-        href="https://github.com/GuraQwQ"
-        target="_blank"
-        rel="noopener noreferrer">
-        <el-avatar shape="circle" :size="50" :src="`${urlBase}/sd-api/utils/ga/GuraQwQ`" />
-        GuraQwQ（UI Beauty）
-      </el-link>
     </div>
 
-    <div style="margin-top: 2rem" class="subtitle">spark 1.6.7-spark+20261120</div>
+    <div style="margin-top: 2rem" class="subtitle">Scardice 1.6.7-spark+20261120</div>
     <div class="developers">
       <el-link
         :underline="false"
@@ -116,7 +108,9 @@
       </el-link>
     </div>
 
-    <div style="margin-top: 2rem" class="subtitle">Sharkbuild Latest Dev Build 20260925</div>
+    <div style="margin-top: 2rem" class="subtitle">
+      Sharkbuild Latest Dev Build 20260925 / Scardice-ui 1.4.0
+    </div>
     <div class="developers">
       <el-link
         :underline="false"
@@ -124,7 +118,7 @@
         target="_blank"
         rel="noopener noreferrer">
         <el-avatar shape="circle" :size="50" :src="`${urlBase}/sd-api/utils/ga/GuraQwQ`" />
-        GuraQwQ（UI / 构建）
+        GuraQwQ（作者 / UI）
       </el-link>
     </div>
 
@@ -810,28 +804,57 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="css">
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 3.5rem;
+}
+
 .img-box {
-  height: 250px;
-  margin-right: 3rem;
-  float: left;
+  flex: 0 0 auto;
 
   img {
-    height: 200px;
+    display: block;
+    height: 260px;
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+.intro-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 2rem;
+  text-align: left;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 1100px) {
+  .about-head {
+    gap: 2rem;
+  }
+
+  .img-box img {
+    height: 220px;
   }
 }
 
 @media (max-width: 768px) {
+  .about-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
   .img-box {
-    float: none;
-    height: auto;
-    margin-right: 0;
-    margin-bottom: 1rem;
     text-align: center;
   }
 
   .img-box img {
     height: auto;
+    width: auto;
     max-width: 100%;
+    margin: 0 auto;
   }
 }
 
