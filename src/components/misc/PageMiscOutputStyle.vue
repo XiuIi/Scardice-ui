@@ -11,9 +11,6 @@
 
   <div class="tip">
     <el-text tag="p" strong>本页仅处理骰子发出的文本。</el-text>
-    <el-text tag="p">
-      敏感词拦截、违规记分与用户处罚请在「拦截管理」中配置，本页不参与上述流程。
-    </el-text>
     <el-text tag="p" type="info" size="small">
       敏感信息隐藏采用局部替换：命中内容显示为
       [已隐藏]，消息其余部分正常发送。调试审计仅保存在内存，最多 100 条，重启后清空。
