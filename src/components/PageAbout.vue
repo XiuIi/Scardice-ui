@@ -1,7 +1,13 @@
 <template>
   <div class="about-head">
-    <div class="img-box">
-      <img :src="imgHaibaoNew" />
+    <div class="img-shell">
+      <div
+        class="poster-glow"
+        aria-hidden="true"
+        :style="{ backgroundImage: `url(${imgHaibaoNew})` }"></div>
+      <div class="img-box">
+        <img :src="imgHaibaoNew" alt="余烬骰主题海报" />
+      </div>
     </div>
     <div class="intro-box">
       <div class="top-item">
@@ -108,9 +114,7 @@
       </el-link>
     </div>
 
-    <div style="margin-top: 2rem" class="subtitle">
-      Sharkbuild Latest Dev Build 20260925 / Scardice-ui 1.4.0
-    </div>
+    <div style="margin-top: 2rem" class="subtitle">Scardice UI beautify</div>
     <div class="developers">
       <el-link
         :underline="false"
@@ -810,15 +814,44 @@ onBeforeUnmount(() => {
   gap: 3.5rem;
 }
 
-.img-box {
+.img-shell {
+  position: relative;
+  isolation: isolate;
   flex: 0 0 auto;
+}
+
+.img-box {
+  position: relative;
+  z-index: 0;
+  padding: 10px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #ffffff 0%, #fbf4ec 100%);
+  box-shadow:
+    0 18px 36px -24px rgba(74, 40, 24, 0.45),
+    0 4px 12px rgba(74, 40, 24, 0.08),
+    inset 0 0 0 1px rgba(245, 169, 184, 0.3);
 
   img {
+    position: relative;
     display: block;
-    height: 260px;
+    height: 240px;
     width: auto;
     max-width: 100%;
+    border-radius: 14px;
   }
+}
+
+.poster-glow {
+  position: absolute;
+  inset: -6% -8% -10% -8%;
+  z-index: -1;
+  border-radius: 30px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(26px) saturate(1.15);
+  opacity: 0.3;
+  pointer-events: none;
 }
 
 .intro-box {
@@ -835,7 +868,7 @@ onBeforeUnmount(() => {
   }
 
   .img-box img {
-    height: 220px;
+    height: 200px;
   }
 }
 
@@ -846,15 +879,27 @@ onBeforeUnmount(() => {
     gap: 1.25rem;
   }
 
+  .img-shell {
+    width: min(100%, 420px);
+    margin: 0 auto;
+  }
+
   .img-box {
-    text-align: center;
+    padding: 8px;
+    border-radius: 18px;
   }
 
   .img-box img {
+    width: 100%;
     height: auto;
-    width: auto;
-    max-width: 100%;
-    margin: 0 auto;
+    border-radius: 10px;
+  }
+
+  .poster-glow {
+    inset: -4% -5% -8% -5%;
+    border-radius: 22px;
+    filter: blur(20px) saturate(1.12);
+    opacity: 0.24;
   }
 }
 
