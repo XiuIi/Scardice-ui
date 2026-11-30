@@ -2,8 +2,17 @@
   <header class="page-header">
     <h2>发言风格</h2>
     <el-space>
-      <el-switch v-model="config.enable" active-text="启用" inactive-text="关闭" />
-      <el-button type="primary" :icon="DocumentChecked" :loading="saving" @click="save">
+      <el-switch
+        v-model="config.enable"
+        active-text="启用"
+        inactive-text="关闭"
+        :disabled="!configLoaded" />
+      <el-button
+        type="primary"
+        :icon="DocumentChecked"
+        :loading="saving"
+        :disabled="!configLoaded"
+        @click="save">
         保存设置
       </el-button>
     </el-space>
@@ -205,8 +214,9 @@ const { width: viewportWidth } = useWindowSize();
 const isMobile = computed(() => viewportWidth.value <= 640);
 
 const config = ref<OutputStyleConfig>({ ...emptyConfig });
+const configLoaded = ref(false);
 const extraHiddenText = ref('');
-const loading = ref(false);
+const loading = ref(true);
 const saving = ref(false);
 const audit = ref<OutputStyleAuditEntry[]>([]);
 const auditLoading = ref(false);
@@ -235,11 +245,13 @@ const applyConfig = (next: OutputStyleConfig) => {
 
 const load = async () => {
   loading.value = true;
+  configLoaded.value = false;
   try {
     const res = await getOutputStyle();
     if (res.result) {
       applyConfig(res.config);
       audit.value = res.audit || [];
+      configLoaded.value = true;
     } else {
       ElMessage.error(res.err || '读取发言风格设置失败');
     }
@@ -258,6 +270,10 @@ const parseExtraHidden = () =>
     .filter(item => item.length > 0);
 
 const save = async () => {
+  if (!configLoaded.value) {
+    ElMessage.warning('配置尚未加载完成，请稍后再保存');
+    return;
+  }
   saving.value = true;
   try {
     const payload: OutputStyleConfig = {

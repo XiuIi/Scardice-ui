@@ -1,5 +1,19 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <template>
+  <div
+    v-if="!store.authChecked"
+    style="
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--el-bg-color);
+      color: var(--el-text-color-secondary);
+    ">
+    正在连接主程序……
+  </div>
   <el-container id="root" class="seal-root mx-auto my-0 flex flex-col">
     <el-header class="nav flex-none text-white flex justify-between">
       <el-space alignment="center" :size="0" style="height: 80px">
@@ -240,7 +254,7 @@ const updateNews = async () => {
 };
 
 const showDialog = computed(() => {
-  return !store.canAccess && !store.backendOffline;
+  return store.authChecked && !store.canAccess && !store.backendOffline;
 });
 
 const dialogLostConnectionVisible = ref(false);
@@ -249,6 +263,7 @@ watch(
   v => {
     dialogLostConnectionVisible.value = v;
   },
+  { immediate: true },
 );
 
 const doUnlock = async () => {

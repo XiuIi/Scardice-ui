@@ -68,9 +68,9 @@ app
 
 const store = useStore();
 
-store.trySignIn().finally(() => {
-  app.mount('#app');
-});
+// 先挂载带加载提示的外壳，再异步鉴权，避免 API 未就绪时整页白屏。
+app.mount('#app');
+void store.trySignIn();
 
 if (import.meta.env.DEV) {
   try {

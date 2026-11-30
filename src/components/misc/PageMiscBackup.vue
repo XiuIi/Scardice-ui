@@ -2,12 +2,16 @@
   <div style="display: flex; justify-content: space-between; align-items: center">
     <h2>备份</h2>
     <div>
-      <el-button type="success" :icon="DocumentChecked" @click="doSave">保存设置</el-button>
-      <el-button type="primary" @click="showBackup = true">立即备份</el-button>
+      <el-button type="success" :icon="DocumentChecked" :disabled="!configLoaded" @click="doSave"
+        >保存设置</el-button
+      >
+      <el-button type="primary" :disabled="!configLoaded" @click="showBackup = true"
+        >立即备份</el-button
+      >
     </div>
   </div>
   <div>
-    <el-form label-position="left">
+    <el-form label-position="left" :disabled="!configLoaded">
       <h3>自动备份</h3>
       <el-checkbox v-model="cfg.autoBackupEnable">开启</el-checkbox>
       <div v-if="cfg.autoBackupEnable" style="margin-top: 1rem">
@@ -240,6 +244,7 @@ const data = ref<{
 });
 
 const cfg = ref<any>({});
+const configLoaded = ref(false);
 const now = ref(dayjs().format('YYMMDD_HHmmss'));
 const showBackup = ref<boolean>(false);
 const backupBusy = ref<boolean>(false);
@@ -349,6 +354,12 @@ const refreshList = async () => {
 const configGet = async () => {
   const data = await getBackupConfig();
   cfg.value = data;
+  if (!cfg.value.backupCleanKeepCount || cfg.value.backupCleanKeepCount < 1) {
+    cfg.value.backupCleanKeepCount = 7;
+  }
+  if (!cfg.value.backupCleanKeepDur || cfg.value.backupCleanKeepDur === '0s') {
+    cfg.value.backupCleanKeepDur = '168h';
+  }
   cfg.value.autoBackupSelectionList = parseSelection(data.autoBackupSelection);
   if (data.backupCleanTrigger) {
     const triggers: CleanTrigger[] = [];
@@ -360,6 +371,7 @@ const configGet = async () => {
     }
     backupCleanTriggers.value = triggers;
   }
+  configLoaded.value = true;
 };
 
 const bakDeleteConfirm = async (name: string) => {
@@ -385,7 +397,7 @@ const checkAllBaks = ref(false);
 const isIndeterminate = ref(true);
 
 const enterBatchDelete = async () => {
-  selectedBaks.value = data.value.items.filter((_, index) => index >= 5);
+  selectedBaks.value = (data.value.items ?? []).filter((_, index) => index >= 5);
   showBatchDelete.value = true;
 };
 
@@ -436,8 +448,17 @@ const doBackup = async () => {
 };
 
 const doSave = async () => {
-  await setBackupConfig(cfg.value);
-  ElMessage.success('已保存');
+  if (!configLoaded.value) {
+    ElMessage.warning('配置尚未加载完成，请稍后再保存');
+    return;
+  }
+  try {
+    await setBackupConfig(cfg.value);
+    ElMessage.success('已保存');
+  } catch (error: any) {
+    const msg = error?.response?.data?.error || error?.response?.data?.err || '保存备份设置失败';
+    ElMessage.error(msg);
+  }
 };
 
 const enum CleanTrigger {
@@ -453,14 +474,43 @@ watch(backupCleanTriggers, newStrategies => {
   cfg.value.backupCleanTrigger = sum(newStrategies);
 });
 
+watch(
+  () => cfg.value.backupCleanStrategy,
+  strategy => {
+    if (!configLoaded.value) {
+      return;
+    }
+    if (strategy === 1 && (!cfg.value.backupCleanKeepCount || cfg.value.backupCleanKeepCount < 1)) {
+      cfg.value.backupCleanKeepCount = 7;
+    }
+    if (
+      strategy === 2 &&
+      (!cfg.value.backupCleanKeepDur ||
+        cfg.value.backupCleanKeepDur === '0s' ||
+        cfg.value.backupCleanKeepDur === '0')
+    ) {
+      cfg.value.backupCleanKeepDur = '168h';
+    }
+  },
+);
+
 const refreshNow = async () => {
   now.value = dayjs().format('YYMMDD_HHmmss');
   await setTimeout(refreshNow, 1000);
 };
 
 onBeforeMount(async () => {
-  await configGet();
-  await refreshList();
+  try {
+    await configGet();
+  } catch (error) {
+    console.error(error);
+    ElMessage.error('读取备份设置失败，保存已禁用');
+  }
+  try {
+    await refreshList();
+  } catch (error) {
+    console.error(error);
+  }
   await refreshNow();
   void resumeBackupProgress({ onFinished: refreshList });
 });

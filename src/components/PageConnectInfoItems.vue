@@ -1394,6 +1394,17 @@
         </el-form-item>
 
         <el-form-item
+          v-if="form.accountType === ImConnectionTypeOnebotReverse"
+          label="访问令牌"
+          :label-width="formLabelWidth">
+          <el-input
+            v-model="form.accessToken"
+            placeholder="反向 WS 访问令牌；监听 0.0.0.0 时必填，仅本机可留空"
+            type="text"
+            autocomplete="off"></el-input>
+        </el-form-item>
+
+        <el-form-item
           v-if="form.accountType === ImConnectionTypeSealChat"
           label="连接地址"
           :label-width="formLabelWidth"
@@ -2605,8 +2616,13 @@ const formClose = async () => {
 };
 
 const setEnable = async (i: DiceConnection, val: boolean) => {
-  const ret = await postConnectSetEnable(i.id, val);
-  i.enable = ret.enable;
+  try {
+    const ret = await postConnectSetEnable(i.id, val);
+    i.enable = ret.enable;
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.error || '状态修改失败');
+    return;
+  }
   curCaptchaIdSet.value = '';
   ElMessage.success('状态修改完成');
   if (val) {
@@ -2684,7 +2700,12 @@ const doSetData = async () => {
   if (form.endpoint.protocolType === 'pureonebot') {
     param.imageAssetBaseUrl = form.imageAssetBaseUrl || '';
   }
-  await postConnectSetData(form.endpoint.id, param);
+  try {
+    await postConnectSetData(form.endpoint.id, param);
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.error || '修改失败');
+    return;
+  }
   if (form.endpoint.adapter) {
     form.endpoint.adapter.inPackGoCqHttpProtocol = form.protocol;
     if (form.endpoint.protocolType === 'pureonebot') {
@@ -2700,9 +2721,13 @@ const askSetEnable = async (i: DiceConnection, val: boolean) => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(async () => {
-    setEnable(i, val);
-  });
+  })
+    .then(async () => {
+      setEnable(i, val);
+    })
+    .catch(() => {
+      // 用户取消确认框
+    });
 };
 
 const askGocqhttpReLogin = async (i: DiceConnection) => {
@@ -3158,14 +3183,22 @@ const doRemove = async (i: DiceConnection) => {
       cancelButtonText: '取消',
       type: 'warning',
     },
-  ).then(async () => {
-    await postConnectionDel(i.id);
-    await store.getImConnections();
-    ElMessage({
-      type: 'success',
-      message: '删除成功！',
+  )
+    .then(async () => {
+      try {
+        await postConnectionDel(i.id);
+        await store.getImConnections();
+        ElMessage({
+          type: 'success',
+          message: '删除成功！',
+        });
+      } catch (error: any) {
+        ElMessage.error(error?.response?.data?.error || '删除失败');
+      }
+    })
+    .catch(() => {
+      // 用户取消确认框
     });
-  });
 };
 </script>
 

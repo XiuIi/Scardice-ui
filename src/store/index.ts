@@ -209,6 +209,7 @@ export const useStore = defineStore('main', {
       index: 0,
       canAccess: false,
       backendOffline: false,
+      authChecked: false,
       diceServers: [] as DiceServer[],
 
       talkLogs: [
@@ -385,7 +386,7 @@ export const useStore = defineStore('main', {
           );
           break;
         case ImConnectionTypeOnebotReverse:
-          info = await postAddOnebot11ReverseWs(account, reverseAddr?.trim());
+          info = await postAddOnebot11ReverseWs(account, reverseAddr?.trim(), accessToken?.trim());
           break;
         case ImConnectionTypeSealChat:
           info = await postaddSealChat(url.trim(), token.trim());
@@ -470,30 +471,34 @@ export const useStore = defineStore('main', {
     },
     async trySignIn(): Promise<boolean> {
       try {
-        this.salt = (await getSalt()).salt;
-        this.backendOffline = false;
-      } catch {
-        this.backendOffline = true;
-        this.canAccess = false;
-        return false;
-      }
-
-      const token = localStorage.getItem('t');
-      try {
-        await getHello();
-        this.token = token as string;
-        this.canAccess = true;
-      } catch (e) {
-        this.canAccess = false;
-        if (isNetworkError(e)) {
+        try {
+          this.salt = (await getSalt()).salt;
+          this.backendOffline = false;
+        } catch {
           this.backendOffline = true;
+          this.canAccess = false;
           return false;
         }
-        this.backendOffline = false;
-        // 试图做一次登录，以获取 token
-        await this.signIn('defaultSignin');
+
+        const token = localStorage.getItem('t');
+        try {
+          await getHello();
+          this.token = token as string;
+          this.canAccess = true;
+        } catch (e) {
+          this.canAccess = false;
+          if (isNetworkError(e)) {
+            this.backendOffline = true;
+            return false;
+          }
+          this.backendOffline = false;
+          // 试图做一次登录，以获取 token
+          await this.signIn('defaultSignin');
+        }
+        return this.token !== '';
+      } finally {
+        this.authChecked = true;
       }
-      return this.token !== '';
     },
   },
 });

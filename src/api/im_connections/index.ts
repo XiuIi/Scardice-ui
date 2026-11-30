@@ -166,10 +166,16 @@ export function postAddOfficialQQ(
   );
 }
 
-export function postAddOnebot11ReverseWs(account: string, reverseAddr?: string) {
-  return request<DiceConnection>('post', 'addOnebot11ReverseWs', { account, reverseAddr }, 'json', {
-    timeout: 65000,
-  });
+export function postAddOnebot11ReverseWs(account: string, reverseAddr?: string, token?: string) {
+  return request<DiceConnection>(
+    'post',
+    'addOnebot11ReverseWs',
+    { account, reverseAddr, token },
+    'json',
+    {
+      timeout: 65000,
+    },
+  );
 }
 
 export function postaddSealChat(url: string, token: string) {

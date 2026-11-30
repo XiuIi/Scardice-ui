@@ -43,24 +43,10 @@
         <button class="network-health-trigger" type="button" @click="refreshNetworkHealth">
           <span>网络质量：</span>
 
-          <el-text type="primary" v-if="networkHealth.timestamp === 0">检测中…… </el-text>
-          <el-text
-            type="success"
-            v-else-if="
-              networkHealth.total !== 0 && networkHealth.total === networkHealth.ok?.length
-            "
-            >优
-          </el-text>
-          <el-text
-            type="primary"
-            v-else-if="networkHealth.ok?.includes('sign') && networkHealth.ok?.includes('seal')"
-            >一般
-          </el-text>
-          <el-text
-            type="danger"
-            v-else-if="networkHealth.total !== 0 && (networkHealth.ok ?? []).length === 0"
-            >网络中断
-          </el-text>
+          <el-text type="primary" v-if="networkHealthStatus === 'checking'">检测中…… </el-text>
+          <el-text type="success" v-else-if="networkHealthStatus === 'good'">优 </el-text>
+          <el-text type="primary" v-else-if="networkHealthStatus === 'fair'">一般 </el-text>
+          <el-text type="danger" v-else-if="networkHealthStatus === 'down'">网络中断 </el-text>
           <el-text v-else type="warning">差 </el-text>
         </button>
       </el-tooltip>
@@ -83,19 +69,19 @@
     <div v-if="networkHealth.timestamp !== 0" class="mx-2 flex items-center gap-4">
       <el-text size="small"
         >官网
-        <component :is="getWebsiteHealthComponent(networkHealth.ok?.includes('seal'))"></component
+        <component :is="getWebsiteHealthComponent(networkHealthOk.includes('seal'))"></component
       ></el-text>
       <el-text size="small"
         >Lagrange Sign
-        <component :is="getWebsiteHealthComponent(networkHealth.ok?.includes('sign'))"></component
+        <component :is="getWebsiteHealthComponent(networkHealthOk.includes('sign'))"></component
       ></el-text>
       <el-text size="small"
         >Google
-        <component :is="getWebsiteHealthComponent(networkHealth.ok?.includes('google'))"></component
+        <component :is="getWebsiteHealthComponent(networkHealthOk.includes('google'))"></component
       ></el-text>
       <el-text size="small"
         >GitHub
-        <component :is="getWebsiteHealthComponent(networkHealth.ok?.includes('github'))"></component
+        <component :is="getWebsiteHealthComponent(networkHealthOk.includes('github'))"></component
       ></el-text>
     </div>
   </div>
@@ -364,19 +350,41 @@ const networkHealth = ref({
   timestamp: 0,
 } as {
   total: number;
-  ok: string[];
+  ok: string[] | null;
   timestamp: number;
+  targets?: { target: string; ok: boolean }[];
 });
 
-const isNetworkHealthPoor = computed(() => {
-  const { timestamp, total, ok } = networkHealth.value;
-  return (
-    timestamp !== 0 &&
-    !(total !== 0 && total === ok.length) &&
-    !(ok.includes('sign') && ok.includes('seal')) &&
-    !(total !== 0 && ok.length === 0)
-  );
+const networkHealthOk = computed(() => networkHealth.value.ok ?? []);
+const networkHealthTotal = computed(() => {
+  const targets = networkHealth.value.targets;
+  return targets && targets.length > 0 ? targets.length : networkHealth.value.total;
 });
+const hasNetworkSignTarget = computed(() =>
+  (networkHealth.value.targets ?? []).some(t => t.target === 'sign'),
+);
+
+const networkHealthStatus = computed<'checking' | 'good' | 'fair' | 'down' | 'poor'>(() => {
+  if (networkHealth.value.timestamp === 0) {
+    return 'checking';
+  }
+  const ok = networkHealthOk.value;
+  const total = networkHealthTotal.value;
+  if (total !== 0 && ok.length === 0) {
+    return 'down';
+  }
+  if (total !== 0 && ok.length === total) {
+    return 'good';
+  }
+  if (ok.includes('seal') && (!hasNetworkSignTarget.value || ok.includes('sign'))) {
+    return 'fair';
+  }
+  return 'poor';
+});
+
+const isNetworkHealthPoor = computed(
+  () => networkHealthStatus.value === 'down' || networkHealthStatus.value === 'poor',
+);
 
 let timerId: ReturnType<typeof setInterval>;
 let checkTimerId: ReturnType<typeof setInterval>;

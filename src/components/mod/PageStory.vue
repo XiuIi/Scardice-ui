@@ -174,6 +174,13 @@ const handlePageSizeChange = async (val: number) => {
   await searchLogs();
 };
 
+const toggleAllLogs = () => {
+  const checked = !logs.value.every(v => v.pitch);
+  logs.value.forEach(v => {
+    v.pitch = checked;
+  });
+};
+
 async function DelLog(v: Log, flag = true) {
   try {
     await ElMessageBox.confirm('是否删除此跑团日志？', '删除', {
@@ -498,11 +505,7 @@ onBeforeMount(async () => {
             </el-form-item>
           </el-form>
           <ElButtonGroup style="margin-top: 5px; display: block">
-            <ElButton
-              type="primary"
-              size="small"
-              :icon="Select"
-              @click="logs.forEach(v => (v.pitch = !v.pitch))"
+            <ElButton type="primary" size="small" :icon="Select" @click="toggleAllLogs"
               >全选
             </ElButton>
             <ElButton
