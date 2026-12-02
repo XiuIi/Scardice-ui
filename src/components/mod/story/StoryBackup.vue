@@ -37,6 +37,11 @@
     </el-button>
   </header>
 
+  <el-alert v-if="listError" type="error" :closable="false" show-icon style="margin: 0 1rem 1rem">
+    <template #title>{{ listError }}</template>
+    <el-button size="small" @click="refreshList">重试</el-button>
+  </el-alert>
+
   <main class="backup-list">
     <el-checkbox-group v-model="selectedBackups" @change="handleCheckedBackupChange">
       <div v-for="backup in backups" :key="backup.name" class="backup-line">
@@ -77,13 +82,28 @@ import { urlBase } from '~/api';
 const store = useStore();
 
 const backups = ref<Backup[]>([]);
+const listError = ref('');
 
 const refreshList = async () => {
-  const resp = await getStoryBackUpList();
-  if (resp?.result) {
-    backups.value = resp.data;
+  listError.value = '';
+  try {
+    const resp = await getStoryBackUpList();
+    if (!resp) {
+      listError.value = '读取跑团日志备份列表失败';
+    } else if (resp.result) {
+      backups.value = resp.data ?? [];
+    } else {
+      listError.value = resp.err || '读取跑团日志备份列表失败';
+    }
+  } catch (error) {
+    console.error(error);
+    listError.value = '读取跑团日志备份列表失败，请稍后重试';
+  } finally {
+    if (listError.value) {
+      ElMessage.error(listError.value);
+    }
+    selectedBackups.value = [];
   }
-  selectedBackups.value = [];
 };
 
 // const bakDownloadConfirm = async (name: string) => {

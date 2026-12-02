@@ -504,7 +504,9 @@ const diskAlertSummary = computed(() => {
 
 const diskAlertLow = computed(() => {
   if (!diskAlertConfig.value.enable) return false;
-  const free = overview.value?.system.diskFreeBytes;
+  const system = overview.value?.system;
+  if (!system || system.diskAvailable === false) return false;
+  const free = system.diskFreeBytes;
   if (free === undefined || free < 0) return false;
   return free < diskAlertConfig.value.thresholdMB * 1024 * 1024;
 });

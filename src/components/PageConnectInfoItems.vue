@@ -130,6 +130,9 @@
               <div v-if="i.state === 3">
                 <el-tag type="danger" disable-transitions>失败</el-tag>
               </div>
+              <el-tooltip v-if="i.lastError" :content="i.lastError">
+                <el-tag type="danger" effect="plain" disable-transitions>查看失败原因</el-tag>
+              </el-tooltip>
               <el-tooltip
                 v-if="
                   Math.round(new Date().getTime() / 1000) -
@@ -1433,7 +1436,7 @@
           :label-width="formLabelWidth"
           required>
           <el-radio-group v-model="form.platform">
-            <el-radio-button value="QQ" />
+            <el-radio-button value="QQ">QQ</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item
@@ -1528,9 +1531,8 @@
           v-if="
             form.accountType === ImConnectionTypeOfficialQQ && form.officialQQLoginMode === 'manual'
           "
-          label="机器人令牌"
-          :label-width="formLabelWidth"
-          required>
+          label="机器人令牌（可选）"
+          :label-width="formLabelWidth">
           <el-input
             v-model="form.token"
             placeholder="填写在开放平台获取的Token"
@@ -2098,6 +2100,7 @@
                 form.officialQQLoginMode === 'manual' &&
                 (!officialQQTestTested || !officialQQTestResult || officialQQTestResult.exists))
             "
+            :loading="addSubmitting"
             @click="goStepTwo">
             下一步</el-button
           >
@@ -2252,6 +2255,7 @@ const curCaptchaIdSet = ref(''); // 当前设置了 ticket 的 id
 const isRecentLogin = ref(false);
 const duringRelogin = ref(false);
 const dialogFormVisible = ref(false);
+const addSubmitting = ref(false);
 const dialogSetDataFormVisible = ref(false);
 const dialogSlideVisible = ref(false);
 const formLabelWidth = '120px';
@@ -2301,6 +2305,7 @@ const captchaUrlSet = (i: DiceConnection, url: string) => {
     const ticketCheck = async () => {
       const resp = await fetch(requestURL, {
         method: 'GET',
+        headers: { token: store.token },
         timeout: 240000,
       } as any);
       const text = await resp.text();
@@ -2383,14 +2388,13 @@ const resetOfficialQQManualTestState = () => {
 };
 
 const isOfficialQQManualFormValid = computed(() => {
+  const appID = Number(form.appID);
   return (
     form.accountType === ImConnectionTypeOfficialQQ &&
     form.officialQQLoginMode === 'manual' &&
-    typeof form.appID === 'number' &&
-    Number.isInteger(form.appID) &&
-    form.appID > 0 &&
-    form.appSecret.trim() !== '' &&
-    form.token.trim() !== ''
+    Number.isInteger(appID) &&
+    appID > 0 &&
+    form.appSecret.trim() !== ''
   );
 });
 
@@ -2417,7 +2421,11 @@ const testOfficialQQManual = async () => {
     if (isOfficialQQTestResult(res)) {
       officialQQTestResult.value = res;
     } else {
-      officialQQTestError.value = '服务器返回了非预期格式的测试结果';
+      const failure = res as { result?: boolean; err?: string } | null;
+      officialQQTestError.value =
+        failure?.result === false
+          ? failure.err || '连接测试失败'
+          : '服务器返回了非预期格式的测试结果';
     }
   } catch (e: unknown) {
     const errMessage = e instanceof Error ? e.message : String(e);
@@ -2549,6 +2557,9 @@ const getAddConnectionFailureMessage = (error: unknown) => {
 };
 
 const goStepTwo = async () => {
+  if (addSubmitting.value) {
+    return;
+  }
   resetOfficialQQQrLogin();
   form.step = 2;
   curConnId.value = '';
@@ -2561,25 +2572,37 @@ const goStepTwo = async () => {
     form.token = '';
   }
 
-  store
-    .addImConnection(form as any)
-    .then(conn => {
-      if (isOfficialQQTestResult(conn)) {
-        ElMessageBox.alert('测试响应不可用于添加账号，请重新尝试', '添加失败');
-        formClose();
-        return;
-      }
-      if ((conn as any).testMode) {
-        isTestMode.value = true;
-      } else {
-        curConnId.value = conn.id;
-      }
-    })
-    .catch(e => {
-      console.error(e);
-      ElMessageBox.alert(getAddConnectionFailureMessage(e), '添加失败');
-      formClose();
-    });
+  addSubmitting.value = true;
+  let added = false;
+  try {
+    const conn = await store.addImConnection(form as any);
+    if (isOfficialQQTestResult(conn)) {
+      ElMessageBox.alert('测试响应不可用于添加账号，请重新尝试', '添加失败');
+      form.step = 1;
+      return;
+    }
+    if ((conn as any)?.result === false) {
+      ElMessageBox.alert((conn as any).err || '添加失败', '添加失败');
+      form.step = 1;
+      return;
+    }
+    added = true;
+    if ((conn as any).testMode) {
+      isTestMode.value = true;
+    } else {
+      curConnId.value = conn.id;
+    }
+  } catch (e) {
+    console.error(e);
+    ElMessageBox.alert(getAddConnectionFailureMessage(e), '添加失败');
+    form.step = 1;
+    return;
+  } finally {
+    addSubmitting.value = false;
+  }
+  if (!added) {
+    return;
+  }
   if (
     form.accountType > 0 &&
     !(form.accountType === ImConnectionTypeOfficialQQ && form.officialQQLoginMode === 'qrcode')
@@ -2606,9 +2629,7 @@ const formClose = async () => {
   curConnId.value = '';
   curConn.value = {} as DiceConnection;
   dialogFormVisible.value = false;
-  form.step = 1;
-  form.isEnd = false;
-  form.officialQQLoginMode = 'manual';
+  resetForm();
   isTestMode.value = false;
   activities.value = [];
   resetOfficialQQQrLogin();
@@ -2618,7 +2639,12 @@ const formClose = async () => {
 const setEnable = async (i: DiceConnection, val: boolean) => {
   try {
     const ret = await postConnectSetEnable(i.id, val);
-    i.enable = ret.enable;
+    if (typeof ret?.enable === 'boolean') {
+      i.enable = ret.enable;
+    }
+    if (typeof ret?.state === 'number') {
+      i.state = ret.state;
+    }
   } catch (error: any) {
     ElMessage.error(error?.response?.data?.error || '状态修改失败');
     return;
@@ -2920,7 +2946,7 @@ const isInternalMilkyAccountType = (accountType: number) => {
   );
 };
 
-const form = reactive({
+const emptyForm = () => ({
   accountType: ImConnectionTypeMilkyInternalYogurt,
   step: 1,
   isEnd: false,
@@ -2951,7 +2977,7 @@ const form = reactive({
   host: '',
   port: '',
 
-  appID: undefined as number | undefined,
+  appID: undefined as string | number | undefined,
   appSecret: '',
   onlyQQGuild: true,
   officialQQLoginMode: 'manual' as 'manual' | 'qrcode',
@@ -2985,6 +3011,16 @@ const form = reactive({
   wsGateway: '',
   restGateway: '',
 });
+
+const form = reactive(emptyForm());
+
+const resetForm = () => {
+  Object.assign(form, emptyForm());
+  // 容器模式下内置 Milky 选项不可用，需要回到 onebot11 正向。
+  if (isContainerMode()) {
+    form.accountType = ImConnectionTypeOnebotSeparate;
+  }
+};
 
 export type addImConnectionForm = typeof form;
 
@@ -3039,7 +3075,13 @@ const getMilkyTerminalLoginText = (state: goCqHttpStateCode | undefined) => {
 
 // 添加一个新账号
 const addOne = () => {
+  resetForm();
   resetOfficialQQQrLogin();
+  resetOfficialQQManualTestState();
+  curConnId.value = '';
+  curConn.value = {} as DiceConnection;
+  activities.value = [];
+  isTestMode.value = false;
   dialogFormVisible.value = true;
   form.protocol = 6;
   form.implementation = 'gocq';
@@ -3075,27 +3117,32 @@ const refreshLoginStates = async () => {
       if (i.id === curConnId.value) {
         curConn.value = i;
 
-        if (isOfficialQQQrWaiting(i)) {
-          const session = officialQQQrSession.value;
-          const response = await postConnectionQrcode(i.id);
-          if (session !== officialQQQrSession.value || i.id !== curConnId.value) {
-            return;
-          }
-          officialQQQrImage.value = response.img || '';
-          officialQQQrUrl.value = response.url || '';
-          officialQQQrReason.value = response.reason || '';
-          if (officialQQQrReason.value) {
-            ElMessage.error(`QQ 官方机器人扫码登录失败：${officialQQQrReason.value}`);
-            await formClose();
-            return;
-          }
-          // 有服务端图片时直接用；URL-only 时前端生成二维码，并保留原始 url
-          if (officialQQQrImage.value) {
-            officialQQQrRendered.value = '';
-          } else if (officialQQQrUrl.value) {
-            await renderOfficialQQQrFromUrl(officialQQQrUrl.value, session, i.id);
-          } else {
-            officialQQQrRendered.value = '';
+        if (i.protocolType === 'official') {
+          const qrState = i.adapter?.qrLoginState;
+          if (qrState === OfficialQQQRLoginState.Connecting) {
+            // 扫码成功，正在建立长连接；此时不再请求二维码。
+          } else if (isOfficialQQQrWaiting(i)) {
+            const session = officialQQQrSession.value;
+            const response = await postConnectionQrcode(i.id);
+            if (session !== officialQQQrSession.value || i.id !== curConnId.value) {
+              return;
+            }
+            officialQQQrImage.value = response.img || '';
+            officialQQQrUrl.value = response.url || '';
+            officialQQQrReason.value = response.reason || '';
+            if (officialQQQrReason.value) {
+              ElMessage.error(`QQ 官方机器人扫码登录失败：${officialQQQrReason.value}`);
+              await formClose();
+              return;
+            }
+            // 有服务端图片时直接用；URL-only 时前端生成二维码，并保留原始 url
+            if (officialQQQrImage.value) {
+              officialQQQrRendered.value = '';
+            } else if (officialQQQrUrl.value) {
+              await renderOfficialQQQrFromUrl(officialQQQrUrl.value, session, i.id);
+            } else {
+              officialQQQrRendered.value = '';
+            }
           }
         }
 
@@ -3119,8 +3166,12 @@ const refreshLoginStates = async () => {
           form.isEnd = true;
         }
 
-        // 登录成功
-        if (i.state === 1 && i.adapter?.loginState === goCqHttpStateCode.LoginSuccessed) {
+        // 登录成功：官方 QQ 扫码后没有 goCqHttp loginState，以端点 state===1 为准
+        if (
+          i.state === 1 &&
+          (i.protocolType === 'official' ||
+            i.adapter?.loginState === goCqHttpStateCode.LoginSuccessed)
+        ) {
           activities.value.push(fullActivities[3]);
           await sleep(1000);
           form.step = 3;
@@ -3153,9 +3204,13 @@ onBeforeMount(async () => {
     delete store.curDice.qrcodes[i.id];
   }
 
-  const versionsRes = await getConnectQQVersion();
-  if (versionsRes.result) {
-    supportedQQVersions.value = ['', ...versionsRes.versions];
+  try {
+    const versionsRes = await getConnectQQVersion();
+    if (versionsRes?.result) {
+      supportedQQVersions.value = ['', ...versionsRes.versions];
+    }
+  } catch {
+    // 版本列表只是下拉候选，失败不能阻断登录状态刷新与定时器
   }
 
   if (isContainerMode()) {
