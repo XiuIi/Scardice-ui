@@ -1531,7 +1531,7 @@
           v-if="
             form.accountType === ImConnectionTypeOfficialQQ && form.officialQQLoginMode === 'manual'
           "
-          label="机器人令牌（可选）"
+          label="令牌（可选）"
           :label-width="formLabelWidth">
           <el-input
             v-model="form.token"
