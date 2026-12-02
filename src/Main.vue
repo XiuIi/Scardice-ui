@@ -321,7 +321,8 @@ onBeforeMount(async () => {
           }
           if (e.response?.status === 403) {
             offlineFailures = 0;
-            store.backendOffline = true;
+            store.backendOffline = false;
+            store.canAccess = false;
             return;
           }
           if (!e.response) {

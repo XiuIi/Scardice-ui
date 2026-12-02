@@ -60,6 +60,7 @@ export enum OfficialQQQRLoginState {
   Initial = 0,
   WaitingForScan = 1,
   Failed = 2,
+  Connecting = 3,
 }
 
 export const ImConnectionTypeGocqLegacy = 0;
@@ -135,6 +136,7 @@ export interface DiceConnection {
   cmdExecutedNum: number;
   cmdExecutedLastTime: number;
   isPublic: boolean;
+  lastError?: string;
 
   adapter: AdapterQQ;
 }

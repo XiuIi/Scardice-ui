@@ -286,6 +286,7 @@ export interface DiceConnection {
   cmdExecutedNum: number;
   cmdExecutedLastTime: number;
   isPublic: boolean;
+  lastError?: string;
 
   adapter: AdapterQQ;
 }
