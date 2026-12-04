@@ -17,6 +17,7 @@ declare module 'vue' {
     CensorWordTip: typeof import('./src/components/mod/censor/CensorWordTip.vue')['default']
     CustomReplyConditions: typeof import('./src/components/utils/custom-reply-conditions.vue')['default']
     CustomTextBox: typeof import('./src/components/customText/CustomTextBox.vue')['default']
+    DeckAiPanel: typeof import('./src/components/mod/DeckAiPanel.vue')['default']
     DiffViewer: typeof import('./src/components/utils/diff-viewer.vue')['default']
     ElAffix: typeof import('element-plus/es')['ElAffix']
     ElAlert: typeof import('element-plus/es')['ElAlert']

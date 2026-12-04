@@ -1,5 +1,5 @@
 <template>
-  <header class="page-header">
+  <header v-if="mode === 'list'" class="page-header">
     <el-button type="primary" :icon="Refresh" @click="doBackup">重载牌堆</el-button>
   </header>
 
@@ -151,6 +151,10 @@
       </main>
     </el-tab-pane>
 
+    <el-tab-pane label="AI 转换" name="ai" lazy>
+      <deck-ai-panel />
+    </el-tab-pane>
+
     <el-dialog v-model="showDiff" title="牌堆内容对比" class="diff-dialog">
       <diff-viewer :lang="deckCheck.format" :old="deckCheck.old" :new="deckCheck.new" />
       <template #footer>
@@ -183,6 +187,7 @@ import {
   Warning,
 } from '@element-plus/icons-vue';
 import { getBackupConfig } from '~/api/backup';
+import DeckAiPanel from './DeckAiPanel.vue';
 import {
   checkDeckUpdate,
   deleteDeck,
