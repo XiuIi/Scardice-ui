@@ -50,6 +50,42 @@ axiosRetry(http, {
   },
 });
 
+// 上传实例不挂重试：牌堆导入是非幂等 POST，网络抖动重试可能生成重复任务。
+export const uploadHttp = axios.create({
+  baseURL: apiBaseURL,
+  timeout: 180000,
+  withCredentials: false,
+  headers: {
+    Accept: 'application/json',
+  },
+});
+
+uploadHttp.interceptors.request.use(config => {
+  try {
+    const token = localStorage.getItem('t');
+    if (token) {
+      setHeader(config, 'Authorization', token);
+      setHeader(config, 'token', token);
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers = AxiosHeaders.from(config.headers);
+    config.headers.setContentType(false);
+  }
+
+  return config;
+});
+
+uploadHttp.interceptors.response.use(response => {
+  if (response.status >= 200 && response.status < 300) {
+    return response.data;
+  }
+  return Promise.reject(response);
+}, handleResponseError);
+
 function setHeader(config: AxiosRequestConfig, key: string, value: AxiosHeaderValue) {
   const headers =
     config.headers instanceof AxiosHeaders

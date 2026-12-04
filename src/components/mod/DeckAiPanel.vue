@@ -44,7 +44,7 @@
               <el-icon size="28"><upload-filled /></el-icon>
               <div class="deck-ai-drop-title">拖入或点击上传牌堆文件</div>
               <div class="deck-ai-drop-desc">
-                支持单文件和 zip，最大 32MB；也可以直接传 txt、md、csv 等非标准格式
+                支持单文件和 zip，最大 {{ maxUploadMB }}MB；也可以直接传 txt、md、csv 等非标准格式
               </div>
             </div>
           </el-upload>
@@ -78,6 +78,21 @@
                 :closable="false"
                 show-icon
                 title="本地识别成功，不需要 AI" />
+              <div v-if="currentJob.candidates.length > 1" class="deck-ai-field">
+                <span class="deck-ai-field-label">候选文件</span>
+                <el-radio-group
+                  :model-value="currentJob.candidateIndex"
+                  class="deck-ai-candidate-radio"
+                  @change="value => onCandidateChange(Number(value))">
+                  <el-radio
+                    v-for="c in currentJob.candidates"
+                    :key="c.index"
+                    :value="c.index"
+                    :disabled="c.tooLarge">
+                    {{ candidateLabel(c) }}
+                  </el-radio>
+                </el-radio-group>
+              </div>
               <div class="deck-ai-result">
                 <el-text>
                   {{ currentJob.precheck?.selectedFormat }} · {{ currentJob.groups }} 组
@@ -103,18 +118,18 @@
                 title="需要 AI 生成一次性解析器" />
               <div class="deck-ai-field">
                 <span class="deck-ai-field-label">候选文件</span>
-                <el-select
+                <el-radio-group
                   :model-value="currentJob.candidateIndex"
-                  size="small"
-                  class="deck-ai-candidate-select"
-                  @change="onCandidateChange">
-                  <el-option
+                  class="deck-ai-candidate-radio"
+                  @change="value => onCandidateChange(Number(value))">
+                  <el-radio
                     v-for="c in currentJob.candidates"
                     :key="c.index"
-                    :label="candidateLabel(c)"
                     :value="c.index"
-                    :disabled="c.tooLarge" />
-                </el-select>
+                    :disabled="c.tooLarge">
+                    {{ candidateLabel(c) }}
+                  </el-radio>
+                </el-radio-group>
               </div>
               <div class="deck-ai-sample">
                 <el-text size="small" class="deck-ai-muted">
@@ -156,9 +171,25 @@
                 show-icon
                 :title="`转换完成：${currentJob.groups} 组 ${currentJob.items} 条`" />
               <div class="deck-ai-actions">
-                <el-button type="primary" @click="downloadBundle(currentJob)">下载 .deck</el-button>
-                <el-button @click="downloadResult(currentJob)">下载牌堆文件</el-button>
+                <el-button
+                  v-if="currentJob.isZip"
+                  type="primary"
+                  @click="downloadBundle(currentJob)">
+                  下载 .deck
+                </el-button>
+                <el-button
+                  :type="currentJob.isZip ? 'default' : 'primary'"
+                  @click="downloadResult(currentJob)">
+                  下载牌堆文件
+                </el-button>
                 <el-button text @click="viewLog(currentJob)">查看日志</el-button>
+              </div>
+              <div class="deck-ai-metrics">
+                <el-text size="small" class="deck-ai-muted">
+                  <template v-if="currentJob.attempts">尝试 {{ currentJob.attempts }} 次</template>
+                  <template v-if="currentJob.attempts"> · </template>
+                  tokens {{ currentJob.tokensIn || 0 }}/{{ currentJob.tokensOut || 0 }}
+                </el-text>
               </div>
               <div class="deck-ai-upload-hint">
                 下载后请到「牌堆列表」上传，本页不会自动加入牌堆。
@@ -220,8 +251,8 @@
 
         <div class="tip deck-ai-tip">
           <el-text tag="p">
-            本地能识别的 json/yaml/toml 牌堆不会调用 AI，不产生费用。需要 AI 时，样例最多 32KB
-            会发送到你选择的模型服务。
+            本地能识别的 json/yaml/toml 牌堆不会调用 AI，不产生费用。需要 AI 时，样例最多
+            {{ maxSampleKB }}KB 会发送到你选择的模型服务。
           </el-text>
           <el-text tag="p" class="deck-ai-muted" size="small">
             解析器在本地子进程沙箱运行，不写 data/decks；结果需要手动上传到牌堆列表喵。
@@ -264,6 +295,18 @@
                 <el-text v-if="job.groups" size="small" class="deck-ai-muted">
                   {{ job.groups }} 组 {{ job.items }} 条
                 </el-text>
+                <el-text
+                  v-if="job.status === 'running' && job.stage"
+                  size="small"
+                  class="deck-ai-muted">
+                  {{ stageLabel(job.stage) }}
+                </el-text>
+                <el-text v-if="job.attempts" size="small" class="deck-ai-muted">
+                  尝试 {{ job.attempts }} 次
+                </el-text>
+                <el-text v-if="job.tokensIn || job.tokensOut" size="small" class="deck-ai-muted">
+                  tokens {{ job.tokensIn || 0 }}/{{ job.tokensOut || 0 }}
+                </el-text>
                 <el-text size="small" class="deck-ai-muted">{{
                   formatTime(job.createdAt)
                 }}</el-text>
@@ -292,7 +335,7 @@
                   取消
                 </el-button>
                 <el-button
-                  v-if="job.status === 'done'"
+                  v-if="job.status === 'done' && job.isZip"
                   size="small"
                   type="primary"
                   @click="downloadBundle(job)">
@@ -387,7 +430,7 @@
             </el-button>
           </div>
           <div v-if="hasUnsavedDraft" class="deck-ai-form-hint">
-            有未保存的修改，测试和拉取模型暂不可用。先保存连接。
+            有未保存的修改，测试、拉取模型和保存模型暂不可用。先保存连接。
           </div>
         </section>
 
@@ -422,7 +465,7 @@
           <div class="deck-ai-settings-actions">
             <el-button
               type="primary"
-              :disabled="!providerId || !modelInput.trim()"
+              :disabled="!providerId || !modelInput.trim() || hasUnsavedDraft"
               @click="savePreset">
               保存并设为当前
             </el-button>
@@ -453,6 +496,10 @@
             </div>
           </div>
         </section>
+
+        <div class="deck-ai-settings-actions">
+          <el-button text @click="viewPrompt">查看当前提示词</el-button>
+        </div>
 
         <el-collapse>
           <el-collapse-item title="高级限制（只读）" name="limits">
@@ -504,6 +551,7 @@ import {
   getDeckAIJob,
   getDeckAIJobBundle,
   getDeckAIJobFile,
+  getDeckAIPrompt,
   getDeckAIProviderModels,
   importDeckAIFile,
   listDeckAIJobs,
@@ -583,8 +631,10 @@ const hasUnsavedDraft = computed(() => {
 const currentCandidate = computed<DeckAICandidate | undefined>(() =>
   currentJob.value?.candidates.find(item => item.index === currentJob.value?.candidateIndex),
 );
+const maxUploadMB = computed(() => config.value?.limits.maxUploadMB || 32);
+const maxSampleKB = computed(() => config.value?.limits.maxSampleKB || 32);
 const sampleKB = computed(() =>
-  Math.min(32, Math.max(1, Math.ceil((currentCandidate.value?.size || 0) / 1024))),
+  Math.min(maxSampleKB.value, Math.max(1, Math.ceil((currentCandidate.value?.size || 0) / 1024))),
 );
 
 const statusMap: Record<
@@ -900,12 +950,35 @@ async function downloadResult(job: { id: string; resultName?: string; resultExt?
   }
 }
 
-async function downloadBundle(job: { id: string; resultName?: string }) {
+async function downloadBundle(job: {
+  id: string;
+  isZip?: boolean;
+  resultName?: string;
+  resultExt?: string;
+}) {
   try {
+    if (job.isZip === false) {
+      // 单文件任务没有 .deck 包，退回按 resultExt 下载原始结果。
+      const blob = await getDeckAIJobFile(job.id, 'result', true);
+      saveBlob(blob, downloadName(job));
+      ElMessage.success('已开始下载，请到「牌堆列表」上传喵。');
+      return;
+    }
     const blob = await getDeckAIJobBundle(job.id);
     const base = (job.resultName || 'deck').replace(/\.[^.]+$/, '') || 'deck';
     saveBlob(blob, `${base}-ai-${dayjs().format('YYYYMMDD-HHmmss')}-${job.id.slice(0, 8)}.deck`);
     ElMessage.success('已开始下载，请到「牌堆列表」上传喵。');
+  } catch (err) {
+    ElMessage.error(errorMessage(err));
+  }
+}
+
+async function viewPrompt() {
+  try {
+    const prompt = await getDeckAIPrompt();
+    viewerTitle.value = `AI 转换提示词（${prompt.version}）`;
+    viewerText.value = prompt.text;
+    viewerVisible.value = true;
   } catch (err) {
     ElMessage.error(errorMessage(err));
   }
@@ -1307,7 +1380,7 @@ onUnmounted(stopPolling);
 
 .deck-ai-field {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.6rem;
   flex-wrap: wrap;
 }
@@ -1316,11 +1389,33 @@ onUnmounted(stopPolling);
   font-size: 0.82rem;
   color: var(--seal-text-secondary);
   white-space: nowrap;
+  line-height: 1.8;
 }
 
-.deck-ai-candidate-select {
-  min-width: 180px;
+.deck-ai-candidate-radio {
+  display: flex;
   flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.deck-ai-candidate-radio :deep(.el-radio) {
+  height: auto;
+  margin-right: 0;
+  white-space: normal;
+  align-items: flex-start;
+}
+
+.deck-ai-candidate-radio :deep(.el-radio__label) {
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.deck-ai-metrics {
+  font-size: 0.78rem;
+  color: var(--seal-text-muted);
 }
 
 .deck-ai-sample,

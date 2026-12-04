@@ -1,4 +1,4 @@
-import { createRequest } from '..';
+import { createRequest, uploadHttp } from '..';
 
 const baseUrl = '/deck/ai/';
 const request = createRequest(baseUrl);
@@ -131,6 +131,7 @@ export interface DeckAIJobSummary {
   model?: DeckAIJobModel;
   stage?: string;
   error?: string;
+  attempts?: number;
   tokensIn?: number;
   tokensOut?: number;
 }
@@ -223,8 +224,12 @@ export function getDeckAIPrompt() {
 export function importDeckAIFile(file: Blob) {
   const formData = new FormData();
   formData.append('file', file);
-  return request<DeckAIJobResponse>('post', 'import', formData, 'formdata', {
-    timeout: 120000,
+  // 导入是非幂等 POST，使用不重试的独立实例，超时放宽到 180s。
+  return uploadHttp.request<DeckAIJobResponse, DeckAIJobResponse>({
+    method: 'post',
+    url: 'deck/ai/import',
+    data: formData,
+    timeout: 180000,
   });
 }
 
