@@ -255,7 +255,9 @@
             {{ maxSampleKB }}KB 会发送到你选择的模型服务。
           </el-text>
           <el-text tag="p" class="deck-ai-muted" size="small">
-            解析器在本地子进程沙箱运行，不写 data/decks；结果需要手动上传到牌堆列表喵。
+            解析器在本地子进程沙箱运行，不写 data/decks；结果需要手动上传到牌堆列表{{
+              miaoSuffix
+            }}。
           </el-text>
         </div>
       </section>
@@ -273,7 +275,7 @@
 
           <el-empty
             v-if="!jobs.length"
-            description="还没有转换任务。上传一个牌堆文件开始喵。"
+            :description="`还没有转换任务。上传一个牌堆文件开始${miaoSuffix}。`"
             :image-size="52" />
           <div v-else class="deck-ai-jobs">
             <div
@@ -572,8 +574,10 @@ import type {
   DeckAIProviderView,
   DeckAIPreset,
 } from '~/api/deck/ai';
+import { useMiaoText } from '~/utils/ui-beautify';
 
 const { width } = useWindowSize();
+const { miaoSuffix, withMiao } = useMiaoText();
 const drawerSize = computed(() => (width.value < 750 ? '100%' : '520px'));
 
 const config = ref<DeckAIConfigView>();
@@ -944,7 +948,7 @@ async function downloadResult(job: { id: string; resultName?: string; resultExt?
   try {
     const blob = await getDeckAIJobFile(job.id, 'result', true);
     saveBlob(blob, downloadName(job));
-    ElMessage.success('已开始下载，请到「牌堆列表」上传喵。');
+    ElMessage.success(`${withMiao('已开始下载，请到「牌堆列表」上传')}。`);
   } catch (err) {
     ElMessage.error(errorMessage(err));
   }
@@ -961,13 +965,13 @@ async function downloadBundle(job: {
       // 单文件任务没有 .deck 包，退回按 resultExt 下载原始结果。
       const blob = await getDeckAIJobFile(job.id, 'result', true);
       saveBlob(blob, downloadName(job));
-      ElMessage.success('已开始下载，请到「牌堆列表」上传喵。');
+      ElMessage.success(`${withMiao('已开始下载，请到「牌堆列表」上传')}。`);
       return;
     }
     const blob = await getDeckAIJobBundle(job.id);
     const base = (job.resultName || 'deck').replace(/\.[^.]+$/, '') || 'deck';
     saveBlob(blob, `${base}-ai-${dayjs().format('YYYYMMDD-HHmmss')}-${job.id.slice(0, 8)}.deck`);
-    ElMessage.success('已开始下载，请到「牌堆列表」上传喵。');
+    ElMessage.success(`${withMiao('已开始下载，请到「牌堆列表」上传')}。`);
   } catch (err) {
     ElMessage.error(errorMessage(err));
   }

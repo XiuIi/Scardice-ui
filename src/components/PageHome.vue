@@ -34,12 +34,14 @@
       <span>内存占用：</span>
       <span class="mr-2">{{ filesize(store.curDice.baseInfo.memoryUsedSys || 0) }}</span>
       <el-text size="small" type="info"
-        >理论内存占用，数值偏大。系统任务管理器中的「活动内存」才是实际使用的系统内存。Scar不胖喵！</el-text
+        >理论内存占用，数值偏大。系统任务管理器中的「活动内存」才是实际使用的系统内存。Scar不胖{{
+          miaoSuffix
+        }}！</el-text
       >
     </div>
 
     <div class="flex items-center flex-wrap gap-1">
-      <el-tooltip raw-content content="点击重新进行检测喵？">
+      <el-tooltip raw-content :content="`点击重新进行检测${miaoSuffix}？`">
         <button class="network-health-trigger" type="button" @click="refreshNetworkHealth">
           <span>网络质量：</span>
 
@@ -327,8 +329,10 @@ import { postUpgrade } from '~/api/dice';
 import { getLogHistory, type LogLevel, type SysLog } from '~/api/log';
 import LogRichContent from '~/components/utils/log-rich-content.vue';
 import PageLogHistory from '~/components/PageLogHistory.vue';
+import { useMiaoText } from '~/utils/ui-beautify';
 
 const store = useStore();
+const { miaoSuffix } = useMiaoText();
 
 const upgradeDialogVisible = ref(false);
 const historyPanelVisible = ref(false);

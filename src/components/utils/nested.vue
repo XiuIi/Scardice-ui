@@ -178,6 +178,9 @@ import {
 } from '@element-plus/icons-vue';
 import draggable from 'vuedraggable';
 import { breakpointsTailwind } from '@vueuse/core';
+import { useMiaoText } from '~/utils/ui-beautify';
+
+const { withMiao } = useMiaoText();
 
 const props = defineProps<{ tasks: Array<any> }>();
 type FoldableCardRef = { open: () => void; toggle: () => void };
@@ -226,11 +229,11 @@ const addCond = (i: any) => {
 };
 
 const addResult = (i: any) => {
-  i.push({ resultType: 'replyToSender', delay: 0, message: [['说点什么喵', 1]] });
+  i.push({ resultType: 'replyToSender', delay: 0, message: [[withMiao('说点什么'), 1]] });
 };
 
 const addItem = (k: any) => {
-  k.push(['怎么了喵', 1]);
+  k.push([withMiao('怎么了'), 1]);
 };
 
 const removeItem = (v: any[], index: number | any) => {

@@ -622,6 +622,15 @@ export const useUiBeautifyConfig = () =>
     mergeDefaults: true,
   });
 
+// 「喵」尾缀只属于蓝粉白主题，其他主题的界面文案不显示尾缀。
+export const useMiaoText = (config = useUiBeautifyConfig()) => {
+  const miaoSuffix = computed(() =>
+    (config.value?.themeId || defaultUiBeautifyConfig.themeId) === 'transBluePink' ? '喵' : '',
+  );
+  const withMiao = (text: string) => `${text}${miaoSuffix.value}`;
+  return { miaoSuffix, withMiao };
+};
+
 const colorKeys: UiThemeColorKey[] = [
   'primary',
   'success',

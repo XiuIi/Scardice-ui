@@ -202,13 +202,14 @@ import { passwordHash } from './utils';
 import { getNewUtils, postUtilsCheckNews } from './api/utils';
 import { checkSecurity } from './api/others';
 import RouteLoadingOverlay from '~/components/utils/RouteLoadingOverlay.vue';
-import { applyUiBeautifyConfig, useUiBeautifyConfig } from '~/utils/ui-beautify';
+import { applyUiBeautifyConfig, useMiaoText, useUiBeautifyConfig } from '~/utils/ui-beautify';
 import { routeLoading } from '~/utils/route-loading';
 
 dayjs.locale('zh-cn');
 dayjs.extend(relativeTime);
 
 const uiBeautifyConfig = useUiBeautifyConfig();
+const { withMiao } = useMiaoText(uiBeautifyConfig);
 const imgNews = computed(() =>
   (uiBeautifyConfig.value?.themeId || 'classic') === 'transBluePink'
     ? imgNewsBluePink
@@ -235,7 +236,7 @@ const checkNews = async (close: any) => {
   console.log('newsMark', newsMark.value);
   const ret = await postUtilsCheckNews(newsMark.value);
   if (ret?.result) {
-    ElMessage.success('已阅读最新的余烬新闻喵');
+    ElMessage.success(withMiao('已阅读最新的余烬新闻'));
   } else {
     ElMessage.error('阅读余烬新闻失败');
   }
@@ -422,7 +423,7 @@ const enableAdvancedConfig = async () => {
   advancedConfigCounter.value++;
   const counter = advancedConfigCounter.value;
   if (counter > 8) {
-    ElMessage.info('高级设置页已经开启喵！');
+    ElMessage.info(`${withMiao('高级设置页已经开启')}！`);
     await router.push({ path: '/misc/advanced-setting' });
     return;
   } else if (counter === 8) {
