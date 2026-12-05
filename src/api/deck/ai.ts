@@ -217,10 +217,6 @@ export function deleteDeckAIPreset(mid: string) {
   return request<DeckAIConfigResponse>('delete', `presets/${mid}`);
 }
 
-export function getDeckAIPrompt() {
-  return request<{ version: string; text: string }>('get', 'prompt');
-}
-
 export function importDeckAIFile(file: Blob) {
   const formData = new FormData();
   formData.append('file', file);

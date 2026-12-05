@@ -31,7 +31,6 @@
           <template #header>
             <div class="deck-ai-card-header">
               <span>上传与预检</span>
-              <el-text size="small" class="deck-ai-muted">本地能识别的格式不调用 AI</el-text>
             </div>
           </template>
 
@@ -43,9 +42,7 @@
             <div class="deck-ai-drop">
               <el-icon size="28"><upload-filled /></el-icon>
               <div class="deck-ai-drop-title">拖入或点击上传牌堆文件</div>
-              <div class="deck-ai-drop-desc">
-                支持单文件和 zip，最大 {{ maxUploadMB }}MB；也可以直接传 txt、md、csv 等非标准格式
-              </div>
+              <div class="deck-ai-drop-desc">支持单文件和 zip，最大 {{ maxUploadMB }}MB</div>
             </div>
           </el-upload>
 
@@ -104,9 +101,6 @@
                   >
                   <el-button type="danger" plain @click="deleteJob(currentJob)">删除</el-button>
                 </el-space>
-              </div>
-              <div class="deck-ai-upload-hint">
-                下载后请到「牌堆列表」上传，本页不会自动加入牌堆。
               </div>
             </template>
 
@@ -191,9 +185,6 @@
                   tokens {{ currentJob.tokensIn || 0 }}/{{ currentJob.tokensOut || 0 }}
                 </el-text>
               </div>
-              <div class="deck-ai-upload-hint">
-                下载后请到「牌堆列表」上传，本页不会自动加入牌堆。
-              </div>
             </template>
 
             <template v-else-if="currentJob.status === 'failed'">
@@ -249,17 +240,6 @@
           </div>
         </el-card>
 
-        <div class="tip deck-ai-tip">
-          <el-text tag="p">
-            本地能识别的 json/yaml/toml 牌堆不会调用 AI，不产生费用。需要 AI 时，样例最多
-            {{ maxSampleKB }}KB 会发送到你选择的模型服务。
-          </el-text>
-          <el-text tag="p" class="deck-ai-muted" size="small">
-            解析器在本地子进程沙箱运行，不写 data/decks；结果需要手动上传到牌堆列表{{
-              miaoSuffix
-            }}。
-          </el-text>
-        </div>
       </section>
 
       <section class="deck-ai-right">
@@ -391,7 +371,6 @@
             </el-form-item>
             <el-form-item label="服务地址">
               <el-input v-model="draft.baseUrl" placeholder="https://api.deepseek.com/v1" />
-              <div class="deck-ai-form-hint">填写到 /v1 为止；只写域名会自动补 /v1。</div>
             </el-form-item>
             <el-form-item label="协议">
               <el-radio-group v-model="draft.apiFormat">
@@ -499,34 +478,6 @@
           </div>
         </section>
 
-        <div class="deck-ai-settings-actions">
-          <el-button text @click="viewPrompt">查看当前提示词</el-button>
-        </div>
-
-        <el-collapse>
-          <el-collapse-item title="高级限制（只读）" name="limits">
-            <el-descriptions v-if="config" :column="2" size="small" border>
-              <el-descriptions-item label="上传上限"
-                >{{ config.limits.maxUploadMB }} MB</el-descriptions-item
-              >
-              <el-descriptions-item label="解压上限"
-                >{{ config.limits.maxExtractedMB }} MB</el-descriptions-item
-              >
-              <el-descriptions-item label="源文本上限"
-                >{{ config.limits.maxSourceKB }} KB</el-descriptions-item
-              >
-              <el-descriptions-item label="样例上限"
-                >{{ config.limits.maxSampleKB }} KB</el-descriptions-item
-              >
-              <el-descriptions-item label="解析器超时"
-                >{{ config.limits.parserTimeoutSec }} 秒</el-descriptions-item
-              >
-              <el-descriptions-item label="任务超时"
-                >{{ config.limits.jobTimeoutSec }} 秒</el-descriptions-item
-              >
-            </el-descriptions>
-          </el-collapse-item>
-        </el-collapse>
       </div>
     </el-drawer>
 
@@ -553,7 +504,6 @@ import {
   getDeckAIJob,
   getDeckAIJobBundle,
   getDeckAIJobFile,
-  getDeckAIPrompt,
   getDeckAIProviderModels,
   importDeckAIFile,
   listDeckAIJobs,
@@ -977,17 +927,6 @@ async function downloadBundle(job: {
   }
 }
 
-async function viewPrompt() {
-  try {
-    const prompt = await getDeckAIPrompt();
-    viewerTitle.value = `AI 转换提示词（${prompt.version}）`;
-    viewerText.value = prompt.text;
-    viewerVisible.value = true;
-  } catch (err) {
-    ElMessage.error(errorMessage(err));
-  }
-}
-
 async function viewLog(job: { id: string; sourceName: string }) {
   try {
     const blob = await getDeckAIJobFile(job.id, 'log');
@@ -1376,12 +1315,6 @@ onUnmounted(stopPolling);
   justify-content: space-between;
 }
 
-.deck-ai-upload-hint {
-  font-size: 0.78rem;
-  color: var(--el-color-warning);
-  line-height: 1.5;
-}
-
 .deck-ai-field {
   display: flex;
   align-items: flex-start;
@@ -1446,10 +1379,6 @@ onUnmounted(stopPolling);
   flex-direction: column;
   gap: 0.25rem;
   margin-top: 0.4rem;
-}
-
-.deck-ai-tip {
-  margin: 0;
 }
 
 .deck-ai-jobs {
