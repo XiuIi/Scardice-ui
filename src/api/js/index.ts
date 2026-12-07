@@ -58,7 +58,9 @@ export function deleteJs(filename: string) {
 }
 
 export function reloadJS() {
-  return request('post', 'reload');
+  // 后端同步等待整个重载完成，耗时可能超过全局 35s；进度由 reload/status 轮询，
+  // 这里不能沿用全局超时，否则进度条会在重载结束前被前端关闭。
+  return request('post', 'reload', undefined, 'json', { timeout: 0 });
 }
 
 export interface JsReloadProgress {

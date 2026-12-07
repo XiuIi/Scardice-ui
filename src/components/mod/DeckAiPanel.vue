@@ -239,7 +239,6 @@
             </el-collapse>
           </div>
         </el-card>
-
       </section>
 
       <section class="deck-ai-right">
@@ -477,7 +476,6 @@
             </div>
           </div>
         </section>
-
       </div>
     </el-drawer>
 

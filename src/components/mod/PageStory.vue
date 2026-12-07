@@ -181,6 +181,16 @@ const toggleAllLogs = () => {
   });
 };
 
+const deleteLogErrorMessage = (info: unknown) => {
+  if (typeof info === 'object' && info !== null && 'err' in info) {
+    const err = (info as { err?: unknown }).err;
+    if (typeof err === 'string' && err.trim()) {
+      return err;
+    }
+  }
+  return '删除失败';
+};
+
 async function DelLog(v: Log, flag = true) {
   try {
     await ElMessageBox.confirm('是否删除此跑团日志？', '删除', {
@@ -194,7 +204,7 @@ async function DelLog(v: Log, flag = true) {
 
   try {
     const info = await delLog(v);
-    if (info) {
+    if (info === true) {
       ElMessage({
         message: '删除成功',
         type: 'success',
@@ -202,7 +212,7 @@ async function DelLog(v: Log, flag = true) {
       if (flag) await refreshLogs();
     } else {
       ElMessage({
-        message: '删除失败',
+        message: deleteLogErrorMessage(info),
         type: 'error',
       });
     }
@@ -230,7 +240,7 @@ async function DelLogs() {
     try {
       const info = await delLog(v);
       ElMessage({
-        message: info === true ? '删除成功' : '删除失败',
+        message: info === true ? '删除成功' : deleteLogErrorMessage(info),
         type: info === true ? 'success' : 'error',
       });
     } catch {

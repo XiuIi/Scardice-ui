@@ -13,8 +13,13 @@ export function setGroup(config: GroupDetail) {
   return request('post', 'set_one', config);
 }
 
+export type QuitGroupResult =
+  | { result: true }
+  | { result: false; err?: string }
+  | { testMode: true };
+
 export function postQuitGroup(config: QuitGroupConfig) {
-  return request('post', 'quit_one', config);
+  return request<QuitGroupResult>('post', 'quit_one', config);
 }
 
 export function deleteGroupLocalData(config: GroupLocalDataDeleteConfig) {

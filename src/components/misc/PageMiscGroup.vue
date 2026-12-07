@@ -129,17 +129,18 @@
               >
               <template v-if="item.data.groupId.startsWith('QQ-Group:')">
                 <el-tooltip
-                  v-for="(_, j) in item.data.diceIdExistsMap"
+                  v-for="j in getQuitDiceIds(item.data)"
                   :key="j"
                   raw-content
-                  :content="j.toString() + '<br>有二次确认'">
+                  :content="getQuitTooltip(j)">
                   <el-button
                     type="danger"
                     size="small"
                     :icon="Close"
                     plain
-                    @click="quitGroup(item.data, item.index, j.toString())"
-                    >退出 {{ j.toString().slice(-4) }}</el-button
+                    :disabled="!isQuitEndpointConnected(j)"
+                    @click="quitGroup(item.data, item.index, j)"
+                    >退出 {{ j.slice(-4) }}</el-button
                   >
                 </el-tooltip>
               </template>
@@ -252,16 +253,19 @@
 
 <script lang="ts" setup>
 import { DocumentChecked, Close, Delete, Refresh } from '@element-plus/icons-vue';
+import { isAxiosError } from 'axios';
 import * as dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { now, sortBy } from 'lodash-es';
 import { deleteGroupLocalData, getGroupList, postQuitGroup, setGroup } from '~/api/group';
+import { getConnectionList, type DiceConnection } from '~/api/im_connections';
 
 dayjs.extend(relativeTime);
 
 const checkList = ref<string[]>(['QQ-Group:']);
 
 const groupList = ref<any>({});
+const connectionList = ref<DiceConnection[]>([]);
 
 const orderByTimeDesc = ref(true);
 const filter30daysUnused = ref(false);
@@ -292,6 +296,30 @@ const getActiveEndpointIds = (group: any) =>
     .map(([id]) => id);
 
 const isGroupOffline = (group: any) => getActiveEndpointIds(group).length === 0;
+
+const findConnection = (diceId: string) =>
+  connectionList.value.find(item => String(item.userId) === diceId);
+
+// 与后端 AdapterSupportsQuitGroup 保持一致：这些协议端没有真正实现退群。
+const isQuitSupportedConnection = (conn?: DiceConnection) =>
+  Boolean(
+    conn &&
+    !['official', 'satori', 'slack', 'dingtalk', 'http', 'minecraft', 'sealchat', 'red'].includes(
+      conn.protocolType,
+    ),
+  );
+
+// 只保留当前真实存在且已启用的账号；旧 ID、已删除账号不再显示退群按钮。
+const getQuitDiceIds = (group: any) =>
+  getGroupEndpointIds(group).filter(id => {
+    const conn = findConnection(id);
+    return Boolean(conn?.enable && isQuitSupportedConnection(conn));
+  });
+
+const isQuitEndpointConnected = (diceId: string) => findConnection(diceId)?.state === 1;
+
+const getQuitTooltip = (diceId: string) =>
+  `${diceId}<br>${isQuitEndpointConnected(diceId) ? '有二次确认' : '账号未连接，暂不能退群'}`;
 
 const getPlatformLabel = (groupId: string) =>
   platformOptions.find(item => groupId.startsWith(item.value))?.label || '其他';
@@ -418,47 +446,83 @@ const saveOne = async (i: any, index: number) => {
   ElMessage.success('已保存');
 };
 
+const getQuitGroupErrorMessage = (error: unknown) => {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { err?: string } | undefined;
+    if (data?.err) {
+      return data.err;
+    }
+    if (error.response?.status === 403) {
+      return '没有权限退群，请重新登录后再试。';
+    }
+    if (!error.response) {
+      return '连接不到服务器，无法退群。';
+    }
+  }
+  return '退出群组失败';
+};
+
 const quitGroup = async (i: any, index: number, diceId: string) => {
   const quitGroupText =
     localStorage.getItem('quitGroupText') || '因长期不使用等原因，骰主后台操作退出';
-  ElMessageBox.prompt(
-    '会进行退出留言“因长期不使用等原因，骰主后台操作退出”，输入英文大写 NO 则静默退出，写别的则为附加留言',
-    '退出此群？',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      inputValue: quitGroupText,
-      message: h('div', null, [
-        h(
-          'p',
-          null,
-          '会进行退出留言“因长期不使用等原因，骰主后台操作退出”，输入英文大写 NO 则静默退出，写别的则为附加留言',
-        ),
-        h(
-          'label',
-          {
-            onInput: (e: any) => {
-              quitTextSave.value = e.target.checked;
+  let data;
+  try {
+    data = await ElMessageBox.prompt(
+      '会进行退出留言“因长期不使用等原因，骰主后台操作退出”，输入英文大写 NO 则静默退出，写别的则为附加留言',
+      '退出此群？',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValue: quitGroupText,
+        message: h('div', null, [
+          h(
+            'p',
+            null,
+            '会进行退出留言“因长期不使用等原因，骰主后台操作退出”，输入英文大写 NO 则静默退出，写别的则为附加留言',
+          ),
+          h(
+            'label',
+            {
+              onInput: (e: any) => {
+                quitTextSave.value = e.target.checked;
+              },
             },
-          },
-          [
-            h('input', {
-              value: quitTextSave.value,
-              type: 'checkbox',
-            }),
-            h('span', null, '设为默认'),
-          ],
-        ),
-      ]),
-    },
-  ).then(async data => {
-    await postQuitGroup({
+            [
+              h('input', {
+                value: quitTextSave.value,
+                type: 'checkbox',
+              }),
+              h('span', null, '设为默认'),
+            ],
+          ),
+        ]),
+      },
+    );
+  } catch {
+    return;
+  }
+
+  const loading = ElMessage({
+    message: '正在退出群组，请稍候…',
+    type: 'info',
+    duration: 0,
+  });
+  try {
+    const res = await postQuitGroup({
       groupId: i.groupId,
       diceId,
       silence: data.value === 'NO',
       extraText: data.value,
     });
+    if ('testMode' in res) {
+      ElMessage.success('展示模式无法退群');
+      return;
+    }
+    if (!res.result) {
+      ElMessage.error(res.err || '退出群组失败');
+      return;
+    }
     if (quitTextSave.value) {
       localStorage.setItem('quitGroupText', data.value);
     }
@@ -470,7 +534,11 @@ const quitGroup = async (i: any, index: number, diceId: string) => {
       type: 'success',
       message: '成功！',
     });
-  });
+  } catch (error) {
+    ElMessage.error(getQuitGroupErrorMessage(error));
+  } finally {
+    loading.close();
+  }
 };
 
 const getGroupLocalDataDeleteError = (res: Awaited<ReturnType<typeof deleteGroupLocalData>>) => {
@@ -552,8 +620,16 @@ const deleteSelectedGroups = async () => {
   ElMessage.success(`已删除 ${ids.length} 个本地群组记录`);
 };
 
+const loadConnections = async () => {
+  try {
+    connectionList.value = (await getConnectionList()) || [];
+  } catch {
+    connectionList.value = [];
+  }
+};
+
 onBeforeMount(async () => {
-  await refreshListWithNameRetry();
+  await Promise.all([refreshListWithNameRetry(), loadConnections()]);
 });
 </script>
 

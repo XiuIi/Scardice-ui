@@ -1433,7 +1433,11 @@ const filteredJsList = computed(() =>
 
 const getJsScrollContainer = () => {
   const active = document.activeElement as HTMLElement | null;
+  // 路由页实际滚动在 .route-page（Main.vue 的 height:100% + overflow-y:auto），
+  // 外层 .seal-content/.main-container 通常不滚动。
   const candidates = [
+    active?.closest<HTMLElement>('.route-page'),
+    document.querySelector<HTMLElement>('.route-page'),
     active?.closest<HTMLElement>('.seal-content'),
     document.querySelector<HTMLElement>('.seal-content'),
     document.querySelector<HTMLElement>('.main-container'),
@@ -1451,6 +1455,7 @@ const scrollJsListTop = () => {
   const targets = new Set<HTMLElement>();
   for (const target of [
     getJsScrollContainer(),
+    document.querySelector<HTMLElement>('.route-page'),
     document.querySelector<HTMLElement>('.seal-content'),
     document.querySelector<HTMLElement>('.main-container'),
     document.querySelector<HTMLElement>('#root > .flex-grow'),

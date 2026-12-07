@@ -19,8 +19,11 @@ export async function getStoryLogPage(pageParams: PageParams) {
   >('get', 'logs/page', pageParams);
 }
 
+// 成功返回 true；正在记录的当前日志会被后端拒绝，返回 result:false 和提示文案。
+export type DeleteStoryLogResult = true | { result: false; err?: string };
+
 export async function deleteStoryLog(log: Log) {
-  return await request<boolean>('delete', 'log', log);
+  return await request<DeleteStoryLogResult>('delete', 'log', log);
 }
 
 export async function postStoryLog(log: Log) {
