@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import { ElMessage } from 'element-plus';
-import { getJsReloadStatus, reloadJS, type JsReloadProgress } from '~/api/js';
+import { getJsReloadStatus, reloadJS, type JsReloadProgress, type JsReloadStatus } from '~/api/js';
 import { showProgressMessage } from '~/utils/progress-message';
 
 interface JsReloadWithProgressOptions {
@@ -12,10 +12,8 @@ interface JsReloadWithProgressOptions {
 interface JsReloadWithProgressResult {
   ok: boolean;
   testMode?: boolean;
-}
-
-interface JsReloadResponse {
-  testMode?: boolean;
+  status?: JsReloadStatus;
+  failures?: number;
 }
 
 let activeReload: Promise<JsReloadWithProgressResult> | null = null;
@@ -24,13 +22,9 @@ function delay(ms: number) {
   return new Promise<void>(resolve => window.setTimeout(resolve, ms));
 }
 
-function isReloadResponse(value: unknown): value is JsReloadResponse {
-  return typeof value === 'object' && value !== null && 'testMode' in value;
-}
-
 function getReloadErrorMessage(error: unknown) {
   if (isAxiosError(error)) {
-    if (error.response?.status === 400) {
+    if (error.response?.status === 400 || error.response?.status === 409) {
       return '已有 JS 重载正在进行中，请稍候。';
     }
     if (error.response?.status === 403) {
@@ -75,7 +69,11 @@ async function runJsReloadWithProgressInner(
           indeterminate: progress.running && progress.percentage <= 0,
           message: formatProgressMessage(progress),
           percentage: progress.percentage,
-          status: progress.error ? 'exception' : undefined,
+          status: progress.error
+            ? 'exception'
+            : !progress.running && (progress.failures ?? 0) > 0
+              ? 'warning'
+              : undefined,
         });
       } catch {
         progressMessage.update({
@@ -95,7 +93,7 @@ async function runJsReloadWithProgressInner(
     polling = false;
     await pollPromise;
 
-    if (isReloadResponse(response) && response.testMode) {
+    if (response.testMode) {
       progressMessage.close();
       ElMessage.success(options.testModeMessage ?? '展示模式无法重载 JS');
       return { ok: true, testMode: true };
@@ -108,11 +106,22 @@ async function runJsReloadWithProgressInner(
       finalProgress = undefined;
     }
 
+    const status = response.status ?? 'success';
+    const failures = response.failures ?? finalProgress?.failures ?? 0;
+    const hasFailures = status === 'partial_failure' || status === 'failed' || failures > 0;
+    const finalStatus = status === 'failed' ? 'exception' : hasFailures ? 'warning' : 'success';
+    const finalMessage =
+      response.message ||
+      finalProgress?.message ||
+      (hasFailures
+        ? `JS 重载完成，但有 ${failures} 个脚本加载失败`
+        : 'JS 重载完成，正在刷新界面数据。');
+
     progressMessage.update({
       indeterminate: false,
-      message: finalProgress?.message || 'JS 重载完成，正在刷新界面数据。',
+      message: finalMessage,
       percentage: finalProgress?.percentage ?? 100,
-      status: 'success',
+      status: finalStatus,
     });
 
     if (options.afterReload) {
@@ -125,14 +134,22 @@ async function runJsReloadWithProgressInner(
       progressMessage.update({
         message: 'JS 重载完成，界面数据已刷新。',
         percentage: 100,
-        status: 'success',
+        status: finalStatus,
       });
     }
 
     await delay(500);
     progressMessage.close();
+    if (status === 'failed') {
+      ElMessage.error(response.message ?? 'JS 重载失败，请查看日志');
+      return { ok: false, status, failures };
+    }
+    if (hasFailures) {
+      ElMessage.warning(response.message ?? `JS 重载完成，但有 ${failures} 个脚本加载失败`);
+      return { ok: true, status, failures };
+    }
     ElMessage.success(options.successMessage ?? '已重载 JS');
-    return { ok: true };
+    return { ok: true, status, failures };
   } catch (error) {
     polling = false;
     await pollPromise;

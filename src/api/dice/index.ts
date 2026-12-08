@@ -139,6 +139,7 @@ export type DiceConfig = {
   messageDelayRangeStart: number; // 消息延迟的最小范围
   messageDelayRangeEnd: number; // 消息延迟的最大范围
   uiPassword: string; // UI密码
+  uiPasswordIterations?: number; // 前端 PBKDF2 迭代次数
   helpDocEngineType: number; // 帮助文档引擎类型
   // masterUnlockCode: string; // 主解锁码
   serveAddress: string; // 服务器地址

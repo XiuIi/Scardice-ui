@@ -272,7 +272,7 @@ const doUnlock = async () => {
     ElMessage.error('当前无法连接主程序，请稍后再试');
     return;
   }
-  const hash = await passwordHash(store.salt, password.value);
+  const hash = await passwordHash(store.salt, password.value, store.iterations);
   await store.signIn(hash);
   if (store.canAccess) {
     ElMessageBox.alert('欢迎回来，请开始使用。', '登录成功');

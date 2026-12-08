@@ -777,7 +777,7 @@ import {
   type NoticeItem,
 } from '~/api/dice/noticeCodec';
 import { useStore } from '~/store';
-import { objDiff, passwordHash } from '~/utils';
+import { NEW_PASSWORD_ITERATIONS, objDiff, passwordHash } from '~/utils';
 
 // 与 core 的 dice.MaxTrayTooltipPrefixLength 保持一致，超出会被后端拒绝保存。
 const trayTooltipMaxLength = 10;
@@ -889,7 +889,8 @@ onBeforeUnmount(() => {
 const submit = async () => {
   const mod = objDiff(config.value, store.curDice.config);
   if (mod.uiPassword) {
-    mod.uiPassword = await passwordHash(store.salt, mod.uiPassword);
+    mod.uiPassword = await passwordHash(store.salt, mod.uiPassword, NEW_PASSWORD_ITERATIONS);
+    mod.uiPasswordIterations = NEW_PASSWORD_ITERATIONS;
   }
 
   if (mod.diceMasters) {

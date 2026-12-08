@@ -981,6 +981,8 @@ import {
   getJsStatus,
   resetJsConfig,
   setJsConfig,
+  startJsRecord,
+  stopJsRecord,
   // setJsConfigs,
   // NOTE(lyjjl): 现在已经不使用全量提交，为了与后端既有端点对应保留对应函数，但是通常不应再调用
   shutDownJS,
@@ -1344,6 +1346,14 @@ onMounted(async () => {
     mode.value = 'list';
   }
 
+  try {
+    await startJsRecord();
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.warn('开启 JS 实时日志失败', error);
+    }
+  }
+
   timerId = setInterval(async () => {
     console.log('refresh');
     const data = await getJsRecord();
@@ -1359,6 +1369,9 @@ onBeforeUnmount(() => {
     clearInterval(timerId);
     timerId = undefined;
   }
+  void stopJsRecord().catch(() => {
+    // 页面已经离开，后端缓冲会在空闲后自动过期，这里失败不影响使用
+  });
 });
 
 const jsList = ref<JsScriptInfo[]>([]);

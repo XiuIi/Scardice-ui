@@ -30,23 +30,25 @@ export const http = axios.create({
   },
 });
 
+// GET 也可能有副作用，不能按方法整体重试。这些接口要么会消费数据，
+// 要么重试代价高，必须显式排除。
+const nonRetryableGetSuffixes = ['baseInfo', '/story/downloadLog', 'recentMessage', 'get_record'];
+
 axiosRetry(http, {
   retries: 3,
   retryDelay: retryCount => retryCount * 1000,
   retryCondition: error => {
     const status = error.response?.status;
-    // 心跳请求自带 10s 超时，再叠加重试会让离线判定滞后；失败交给心跳计数处理
-    if (error.config?.url === 'baseInfo') {
-      return false;
-    }
-    // 大日志导出可能超过 120s 超时；重试会让服务端重复生成导出，直接交给前端报错
-    if (error.config?.url === '/story/downloadLog') {
+    const url = error.config?.url ?? '';
+    if (nonRetryableGetSuffixes.some(suffix => url === suffix || url.endsWith(suffix))) {
       return false;
     }
     if (status === 401 || status === 403) {
       return false;
     }
-    return axiosRetry.isNetworkOrIdempotentRequestError(error);
+    // 只重试 GET/HEAD/OPTIONS 等安全方法；写操作默认不重试，避免重复掷骰、
+    // 重复执行 JS、重复重载运行时或重复退群。
+    return axiosRetry.isSafeRequestError(error);
   },
 });
 
@@ -125,9 +127,22 @@ function toFormData(payload: Record<string, unknown>) {
   return formData;
 }
 
-function getResponseErrorMessage(error: AxiosError) {
+function isAuthError(error: AxiosError) {
   const status = error.response?.status;
   if (status === 401) {
+    return true;
+  }
+  if (status !== 403) {
+    return false;
+  }
+  // 后端只在鉴权失败时设置该头；业务 403（例如无更新可升级）不设置。
+  const headers = error.response?.headers as Record<string, unknown> | undefined;
+  return String(headers?.['x-auth-error'] ?? '') === '1';
+}
+
+function getResponseErrorMessage(error: AxiosError) {
+  const status = error.response?.status;
+  if (isAuthError(error)) {
     return '登录已失效，请重新登录';
   }
   if (status === 403) {
@@ -144,13 +159,23 @@ function getResponseErrorMessage(error: AxiosError) {
 
 function handleResponseError(error: AxiosError) {
   const status = error.response?.status;
-
-  if (status === 401 || status === 403) {
-    try {
-      localStorage.removeItem('t');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (e) {
-      // ignore storage errors
+  if (isAuthError(error)) {
+    // 页面启动时会有若干未带 Token 的请求先返回 403；如果此时自动登录刚写入 Token，
+    // 不能让这些旧请求把新 Token 清掉。只有请求确实带了 Token 才视为会话失效。
+    const headers = error.config?.headers as any;
+    const sentToken = Boolean(
+      headers &&
+      (typeof headers.get === 'function'
+        ? headers.get('token') || headers.get('Authorization')
+        : headers.token || headers.Authorization || headers.authorization),
+    );
+    if (sentToken) {
+      try {
+        localStorage.removeItem('t');
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      } catch (e) {
+        // ignore storage errors
+      }
     }
   }
 

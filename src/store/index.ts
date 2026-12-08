@@ -207,6 +207,7 @@ export const useStore = defineStore('main', {
   state: () => {
     return {
       salt: '',
+      iterations: 1000,
       token: '',
       index: 0,
       canAccess: false,
@@ -474,7 +475,9 @@ export const useStore = defineStore('main', {
     async trySignIn(): Promise<boolean> {
       try {
         try {
-          this.salt = (await getSalt()).salt;
+          const saltInfo = await getSalt();
+          this.salt = saltInfo.salt;
+          this.iterations = saltInfo.iterations ?? 1000;
           this.backendOffline = false;
         } catch {
           this.backendOffline = true;

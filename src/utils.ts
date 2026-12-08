@@ -27,10 +27,12 @@ const _passwordResultToText = function (
   return compositeBase64; // return composite key
 };
 
+export const NEW_PASSWORD_ITERATIONS = 210000;
+
 export async function passwordHashAsmCrypto(
   salt: string,
   password: string,
-  iterations = 1e3,
+  iterations = NEW_PASSWORD_ITERATIONS,
 ): Promise<string> {
   const asmCryptoLoader = () =>
     import(
@@ -47,7 +49,7 @@ export async function passwordHashAsmCrypto(
 export async function passwordHashNative(
   salt: string,
   password: string,
-  iterations = 1e3,
+  iterations = NEW_PASSWORD_ITERATIONS,
 ): Promise<string> {
   const crypto = window.crypto;
   const enc = new TextEncoder();
@@ -65,12 +67,16 @@ export async function passwordHashNative(
   return _passwordResultToText(keyBuffer, saltUint8.buffer, iterations);
 }
 
-export async function passwordHash(salt: string, password: string): Promise<string> {
+export async function passwordHash(
+  salt: string,
+  password: string,
+  iterations = NEW_PASSWORD_ITERATIONS,
+): Promise<string> {
   // process.browser &&
   if (crypto.subtle && (crypto.subtle.importKey as any)) {
-    return passwordHashNative(salt, password);
+    return passwordHashNative(salt, password, iterations);
   } else {
-    return passwordHashAsmCrypto(salt, password);
+    return passwordHashAsmCrypto(salt, password, iterations);
   }
 }
 

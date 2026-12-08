@@ -49,6 +49,14 @@ export function getJsRecord() {
   }>('get', 'get_record');
 }
 
+export function startJsRecord() {
+  return request<{ result: boolean }>('post', 'record/start');
+}
+
+export function stopJsRecord() {
+  return request<{ result: boolean }>('post', 'record/stop');
+}
+
 export function uploadJs(file: UploadRawFile | Blob) {
   return request('post', 'upload', { file }, 'formdata');
 }
@@ -57,10 +65,20 @@ export function deleteJs(filename: string) {
   return request('post', 'delete', { filename });
 }
 
+export type JsReloadStatus = 'success' | 'partial_failure' | 'failed' | 'busy';
+
+export interface JsReloadResponse {
+  status?: JsReloadStatus;
+  total?: number;
+  failures?: number;
+  message?: string;
+  testMode?: boolean;
+}
+
 export function reloadJS() {
   // 后端同步等待整个重载完成，耗时可能超过全局 35s；进度由 reload/status 轮询，
   // 这里不能沿用全局超时，否则进度条会在重载结束前被前端关闭。
-  return request('post', 'reload', undefined, 'json', { timeout: 0 });
+  return request<JsReloadResponse>('post', 'reload', undefined, 'json', { timeout: 0 });
 }
 
 export interface JsReloadProgress {
@@ -75,6 +93,7 @@ export interface JsReloadProgress {
   updatedAt?: number;
   finishedAt?: number;
   error?: string;
+  failures?: number;
 }
 
 export function getJsReloadStatus() {
