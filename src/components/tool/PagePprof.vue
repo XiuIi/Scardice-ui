@@ -336,7 +336,7 @@
             <el-text tag="strong">查看帮助</el-text>
           </template>
           <el-text tag="p">
-            <div>本页调用 <code>net/http/pprof</code> 提供的端点对海豹核心进行性能分析。</div>
+            <div>本页调用 <code>net/http/pprof</code> 提供的端点对余烬核心进行性能分析。</div>
             <div>
               采集得到的文件可以使用 Go 自带的 <code>go tool pprof</code> /
               <code>go tool trace</code> 命令离线分析。
